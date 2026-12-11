@@ -1,10 +1,10 @@
-<p align="center"><img src="installer/assets/codex-multimodel.png" alt="CodexMM" width="96"></p>
+**English** · [简体中文](README.zh-CN.md) · [Windows installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
+
+<p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
 # CodexMM Launcher
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
-
-**English** · [简体中文](README.zh-CN.md) · [Windows installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
 
 ## Install and launch
 
