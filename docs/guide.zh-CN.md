@@ -6,6 +6,12 @@
 
 **CodexMM Launcher** 是适用于 Windows 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
 
+## 为什么做 CodexMM
+
+在同一条 Codex 聊天里切换模型，可以沿用聊天记录和消息队列（Queue）。你可以在桌面面板继续发消息，也可以让微信桥投递到已登记的同一条聊天。Codex 负责排队，聊天里选中的模型负责回复。
+
+选中的模型可以请求调用本地工具和这个 CodexMM 窗口已配置的 MCP 工具。Codex 按这条聊天的权限和审批设置执行调用。
+
 ## 安装和启动
 
 1. 在 Windows x64 上安装官方 Codex 桌面版。下载并运行 `CodexMM-Launcher-Setup.exe`。

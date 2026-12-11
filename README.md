@@ -6,6 +6,12 @@
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
 
+## Why CodexMM
+
+Switch models within the same Codex chat while keeping its history and message queue. Send a follow-up in the desktop panel or let Weixin Bridge deliver it to the same registered chat. Codex manages the queue, and the model selected in that chat generates the reply.
+
+The selected model can request local tools and MCP tools configured in the CodexMM window. Codex executes those calls under the chat's permissions and approval settings.
+
 ## Install and launch
 
 1. Install the official Codex desktop app on Windows x64. Download and run `CodexMM-Launcher-Setup.exe`.
