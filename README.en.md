@@ -1,0 +1,44 @@
+<p align="center"><img src="installer/assets/codex-multimodel.png" alt="CodexMM" width="96"></p>
+
+# CodexMM Launcher
+
+CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
+
+[简体中文](README.md) · **English** · [Windows installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
+
+## Install and launch
+
+1. Install the official Codex desktop app on Windows x64. Download and run `CodexMM-Launcher-Setup.exe`.
+2. Open **CodexMM → Edit .env** from the Start menu and fill in the required credentials. The launcher reports missing fields before it starts.
+3. Double-click **CodexMM** on the desktop and choose a model in the Codex window. The gateway runs in the background and selects a free port if the default is busy.
+
+The installer, setup shortcuts, and launch messages support English and Simplified Chinese. They follow the Windows display language. The Codex chat window uses its own language setting.
+
+## Model providers
+
+| Provider | Configuration |
+| --- | --- |
+| DeepSeek | `DEEPSEEK_API_KEY` for model discovery and inference. |
+| Doubao (Volcano Engine Ark) | `ARK_API_KEY` for inference. `ARK_ACCESS_KEY_ID` and `ARK_SECRET_ACCESS_KEY` are used to check which models are enabled. |
+| Cursor Composer | Set the optional `CURSOR_API_KEY`. The launcher downloads the Cursor SDK from npm on first use. |
+| Antigravity | Install an ACP-capable Antigravity CLI and sign in with your subscription. Use `ANTIGRAVITY_CLI` if the CLI is installed in a custom location. |
+
+The current startup check requires the DeepSeek and Ark credentials. The model picker is populated from the models each configured account can use.
+
+## Local data and Weixin Bridge
+
+The default installation path is `%LOCALAPPDATA%\Programs\CodexMM Launcher`. Your regular Codex app and CodexMM can run side by side. CodexMM stores chats and window settings in `.picker-profile` and launch logs in `logs/launcher.log`. Upgrading in the same directory preserves the local `.env` and chat data.
+
+[Weixin Bridge](https://github.com/joinwell52-AI/weixin-bridge) is a separate project. To continue a chat from Weixin, follow its setup instructions to connect the intended CodexMM chat, then choose a model in that chat.
+
+## Build from source
+
+On Windows, install Python 3.9 or newer, Pillow, and Inno Setup 6.7. Download the official `node-v24.24.0-win-x64.zip` archive. The build checks the Node.js archive SHA-256. Provide the paths to `ISCC.exe` and `ChineseSimplified.isl` from Inno Setup.
+
+```powershell
+python package-windows.py node-v24.24.0-win-x64.zip --iscc 'C:\Path\To\ISCC.exe' --zh-cn 'C:\Path\To\ChineseSimplified.isl'
+```
+
+The installer is written to `dist/CodexMM-Launcher-Setup.exe`.
+
+The source is available under the [MIT License](LICENSE). The bundled Node.js runtime ships with its license. The optional Cursor SDK comes from npm under Cursor's terms. CodexMM Launcher is an independent community project.

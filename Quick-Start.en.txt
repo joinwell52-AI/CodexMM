@@ -1,0 +1,22 @@
+CodexMM Launcher for Windows
+
+1. Install the official Codex desktop app, then run CodexMM-Launcher-Setup.exe.
+   The default location is %LOCALAPPDATA%\Programs\CodexMM Launcher.
+
+2. Open CodexMM > Edit .env from the Start menu and fill in:
+   DEEPSEEK_API_KEY
+   ARK_API_KEY
+   ARK_ACCESS_KEY_ID and ARK_SECRET_ACCESS_KEY
+   CURSOR_API_KEY (optional, for Cursor Composer)
+   ANTIGRAVITY_CLI (optional path to the Antigravity CLI)
+
+   When Cursor is configured, the launcher downloads the Cursor SDK from npm on first use.
+   For Antigravity models, install an ACP-capable Antigravity CLI and sign in with your subscription first.
+
+3. Double-click CodexMM on the desktop or open it from the Start menu.
+   Pick DeepSeek, Doubao, Cursor Composer or Antigravity in the Codex model picker.
+   The gateway runs in the background. It chooses a free port if the default port is busy.
+
+Settings and chats are stored under .picker-profile in the installation directory.
+Edit .env to update your keys, then restart your CodexMM window.
+For startup diagnostics, see logs\launcher.log in the installation directory.

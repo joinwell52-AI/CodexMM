@@ -1,0 +1,8 @@
+{
+  "name": "codex-multimodel-cursor-runtime",
+  "version": "0.2.0",
+  "private": true,
+  "dependencies": {
+    "@cursor/sdk": "1.5.6"
+  }
+}

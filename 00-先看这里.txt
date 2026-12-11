@@ -1,0 +1,32 @@
+Codex多模型启动器 · Windows 快速使用
+
+1. 安装
+   先安装官方 Codex 桌面版，再运行 CodexMM-Launcher-Setup.exe。
+   默认安装到当前用户的 %LOCALAPPDATA%\Programs\CodexMM Launcher。
+   安装后可从桌面或开始菜单双击“CodexMM”。
+   使用便携 ZIP 时，解压后双击同目录的 Start-CodexMM.cmd。
+
+2. 配置 .env
+   在开始菜单的“CodexMM”分组里打开“编辑 .env”。
+   也可直接用记事本打开安装目录中的 .env。
+   DEEPSEEK_API_KEY=DeepSeek 推理 API Key
+   ARK_API_KEY=火山方舟推理 API Key
+   ARK_ACCESS_KEY_ID=火山引擎 Access Key ID
+   ARK_SECRET_ACCESS_KEY=火山引擎 Secret Access Key
+   CURSOR_API_KEY=Cursor API Key（用 Cursor Composer 时填写）
+   ANTIGRAVITY_CLI=Antigravity CLI 的完整路径（默认路径可留空）
+
+   安装版在首次启用 Cursor 时从 npm 下载配套 SDK。
+   用 Antigravity 时，先安装支持 ACP 的本机 Antigravity CLI 并用订阅账号登录。
+   缺少必填凭据时，启动器会提示编辑 .env 并列出对应字段。
+
+3. 启动并选模型
+   双击“CodexMM”快捷方式。默认端口占用时会自动换到空闲端口。
+   新建的多模型窗口默认使用无需管理员权限的 Windows 沙盒。
+   在原生 Codex 聊天输入框旁选择已加载的 DeepSeek、豆包、Cursor Composer 或 Antigravity 模型。
+   安装版后台运行本地网关。启动失败时会弹出提示，日志保存在安装目录的 logs\launcher.log。
+
+独立配置
+   API Key 保存在安装目录的 .env，窗口设置和聊天记录保存在 .picker-profile。
+   升级安装会保留这些数据。微信桥可在多模型窗口里按现有方式单独配置。
+   更换 Key 后，关闭多模型窗口及其启动器，再双击快捷方式重新启动。
