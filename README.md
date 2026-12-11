@@ -1,4 +1,4 @@
-**English** · [简体中文](README.zh-CN.md) · [Windows installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
+**English** · [简体中文](docs/guide.zh-CN.md) · [Windows installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 

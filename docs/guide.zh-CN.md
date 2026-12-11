@@ -1,6 +1,6 @@
-**简体中文** · [English](README.md) · [Windows 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
+**简体中文** · [English](../README.md) · [Windows 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
 
-<p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
+<p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
 # Codex多模型启动器
 
@@ -29,7 +29,7 @@
 
 默认安装路径为 `%LOCALAPPDATA%\Programs\CodexMM Launcher`。默认 Codex 和 CodexMM 可以并行运行。CodexMM 的聊天记录和窗口配置放在安装目录下的 `.picker-profile`，日志在 `logs/launcher.log`。在同一目录升级会保留 `.env` 和独立聊天数据。
 
-[微信桥](https://github.com/joinwell52-AI/weixin-bridge) 是独立项目。需要从微信接续聊天时，按微信桥的说明将它连接到 CodexMM 窗口里的目标聊天，再在该聊天中选择模型。[详细使用说明](多模型Codex使用说明.md)
+[微信桥](https://github.com/joinwell52-AI/weixin-bridge) 是独立项目。需要从微信接续聊天时，按微信桥的说明将它连接到 CodexMM 窗口里的目标聊天，再在该聊天中选择模型。[详细使用说明](../多模型Codex使用说明.md)
 
 ## 从源码构建
 
@@ -41,4 +41,4 @@ python package-windows.py node-v24.24.0-win-x64.zip --iscc 'C:\Path\To\ISCC.exe'
 
 安装包生成在 `dist/CodexMM-Launcher-Setup.exe`。
 
-源码采用 [MIT 许可证](LICENSE)。安装包中的 Node.js 附带其许可证。Cursor SDK 由 npm 按需下载，适用 Cursor 官方条款。CodexMM Launcher 是独立的社区项目。
+源码采用 [MIT 许可证](../LICENSE)。安装包中的 Node.js 附带其许可证。Cursor SDK 由 npm 按需下载，适用 Cursor 官方条款。CodexMM Launcher 是独立的社区项目。
