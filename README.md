@@ -2,9 +2,23 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher
+# CodexMM Launcher v0.2.4
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
+
+## What's new in v0.2.4 · December 14, 2026
+
+**[Download v0.2.4 for Windows x64](https://github.com/joinwell52-AI/CodexMM/releases/download/v0.2.4/CodexMM-Launcher-Setup.exe)** · [Release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.4)
+
+- **Start with one provider.** DeepSeek, Doubao, Cursor Composer and Antigravity each work independently. For example, you can start with just a DeepSeek API key and leave all Ark fields blank.
+- **Set up from the launcher.** On first launch, choose a provider in the English or Simplified Chinese setup window. Only its fields appear. Enter your credentials and click **Save and launch**. Keys are masked on screen.
+- **Add providers later.** Open **Start → CodexMM → Model settings**. If you already have a working configuration, the launcher skips setup.
+
+**Upgrading?** Close CodexMM and run the installer in the same directory to keep your `.env` and chat history.
+
+### Previous update · [v0.2.3](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.3)
+
+New DeepSeek and Doubao chats default to maximum reasoning. CodexMM removed its fixed 4,096-token reply cap, 10,000-token tool output default and short request deadlines. It also forwards more Codex function tools. Provider and context limits still apply.
 
 ## Why CodexMM
 
@@ -16,7 +30,7 @@ The selected model can request local tools and MCP tools configured in the Codex
 
 1. Install the official Codex desktop app on Windows x64. Download and run `CodexMM-Launcher-Setup.exe`.
 2. Open **CodexMM**. If no provider is configured, choose one and select **Save and launch**. Add providers later from **Start → CodexMM → Model settings**. Credentials are stored locally in the plain-text `.env` file. Keep it private.
-3. Double-click **CodexMM** on the desktop and choose a model in the Codex window. The gateway runs in the background and selects a free port if the default is busy.
+3. Choose a model in the Codex window. For future launches, double-click **CodexMM** on the desktop. The gateway runs in the background and selects a free port if the default is busy.
 
 The installer, setup shortcuts, and launch messages support English and Simplified Chinese. They follow the Windows display language. The Codex chat window uses its own language setting.
 

@@ -2,9 +2,23 @@
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器
+# Codex多模型启动器 v0.2.4
 
 **CodexMM Launcher** 是适用于 Windows 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
+
+## v0.2.4 更新内容 · 2026 年 12 月 14 日
+
+**[下载 v0.2.4 Windows x64 安装包](https://github.com/joinwell52-AI/CodexMM/releases/download/v0.2.4/CodexMM-Launcher-Setup.exe)** · [查看发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.4)
+
+- **只配一家就能启动。** DeepSeek、豆包、Cursor Composer 和 Antigravity 均可独立使用。例如，只用 DeepSeek 时，填一个 API Key 即可，火山方舟的字段可以全部留空。
+- **首次启动直接引导配置。** 新增中英文设置窗口，选哪家就只显示哪家的输入项。密钥默认隐藏，填好后点击「保存并启动」即可。
+- **随时添加其他服务。** 从「开始菜单 → CodexMM → 模型设置」进入。已有可用配置时，启动器会跳过设置窗口。
+
+**从旧版升级**时，请先退出 CodexMM，再运行安装包，沿用原安装目录即可保留 `.env` 和聊天记录。
+
+### 上一版 · [v0.2.3](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.3)
+
+DeepSeek 和豆包新聊天默认使用最高思考档。启动器取消了固定的 4,096 token 回复上限、10,000 token 工具输出默认限制和较短的请求超时设定，并支持更多 Codex 函数工具。实际容量仍受服务商和上下文窗口限制。
 
 ## 为什么做 CodexMM
 
@@ -16,7 +30,7 @@
 
 1. 在 Windows x64 上安装官方 Codex 桌面版。下载并运行 `CodexMM-Launcher-Setup.exe`。
 2. 打开 CodexMM，未配置时选择一家服务，按提示填写后点「保存并启动」。以后从「开始菜单 → CodexMM → 模型设置」添加服务。凭据保存在本机的明文文件 .env 中，请勿分享。
-3. 双击桌面上的 **CodexMM**，在打开的 Codex 窗口里选择模型。网关在后台运行，默认端口被占用时会自动选用空闲端口。
+3. 在打开的 Codex 窗口里选择模型。以后双击桌面上的 **CodexMM** 即可启动。网关在后台运行，默认端口被占用时会自动选用空闲端口。
 
 安装向导、开始菜单配置入口和启动提示支持简体中文及英语，随 Windows 语言显示。Codex 聊天界面使用 Codex 自己的语言设置。
 
