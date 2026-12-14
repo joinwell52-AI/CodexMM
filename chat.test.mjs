@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chatOptions, reasoningCatalog, upstreamRequest} from './real-responses.mjs';
+import {chatOptions, reasoningCatalog, upstreamRequest, configuredProviders} from './real-responses.mjs';
+
+test('independent provider configuration and incomplete Ark credentials', () => {
+  const names = settings => configuredProviders(settings).map(p => p.prefix);
+  const ark = {ARK_API_KEY:'a',ARK_ACCESS_KEY_ID:'b',ARK_SECRET_ACCESS_KEY:'c'};
+  assert.deepEqual(names({}),[]);
+  assert.deepEqual(names({DEEPSEEK_API_KEY:'key',ARK_API_KEY:'a'}),['DEEPSEEK']);
+  assert.deepEqual(names(ark),['ARK']);
+  assert.deepEqual(names({...ark,DEEPSEEK_API_KEY:'key'}),['DEEPSEEK','ARK']);
+  assert.deepEqual(names({...ark,ARK_SECRET_ACCESS_KEY:' '}),[]);
+});
 import {prepareCodexRequest} from './codex-responses.mjs';
 
 test('desktop reasoning defaults and explicit overrides', () => {

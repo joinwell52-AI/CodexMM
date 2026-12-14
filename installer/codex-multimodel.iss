@@ -1,9 +1,9 @@
 [Setup]
 AppId={{E1F98B12-C042-4FC1-9D14-4F4E561610C4}
 AppName=CodexMM Launcher
-AppVerName={cm:ProductTitle} 0.2.3
-AppVersion=0.2.3
-VersionInfoVersion=0.2.3.0
+AppVerName={cm:ProductTitle} 0.2.4
+AppVersion=0.2.4
+VersionInfoVersion=0.2.4.0
 AppPublisher=joinwell52-AI
 AppPublisherURL=https://github.com/joinwell52-AI/CodexMM
 DefaultDirName={localappdata}\Programs\CodexMM Launcher
@@ -34,6 +34,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 zhcn.ProductTitle=Codex多模型启动器（CodexMM Launcher）
 en.ProductTitle=CodexMM Launcher
 zhcn.EditEnv=编辑 .env
+zhcn.Models=模型设置
+en.Models=Model settings
 en.EditEnv=Edit .env
 zhcn.QuickStart=使用说明
 en.QuickStart=Quick Start
@@ -57,5 +59,6 @@ Type: files; Name: "{autoprograms}\Codex MultiModel\使用说明.lnk"
 [Icons]
 Name: "{autoprograms}\CodexMM\CodexMM"; Filename: "{app}\Start-CodexMM.exe"; WorkingDir: "{app}"
 Name: "{autoprograms}\CodexMM\{cm:EditEnv}"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\.env"""; WorkingDir: "{app}"
+Name: "{autoprograms}\CodexMM\{cm:Models}"; Filename: "{app}\Start-CodexMM.exe"; Parameters: "--settings"; WorkingDir: "{app}"
 Name: "{autoprograms}\CodexMM\{cm:QuickStart}"; Filename: "{app}\{cm:GuideFilename}"; WorkingDir: "{app}"
 Name: "{autodesktop}\CodexMM"; Filename: "{app}\Start-CodexMM.exe"; WorkingDir: "{app}"; Tasks: desktopicon

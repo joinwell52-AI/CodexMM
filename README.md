@@ -15,7 +15,7 @@ The selected model can request local tools and MCP tools configured in the Codex
 ## Install and launch
 
 1. Install the official Codex desktop app on Windows x64. Download and run `CodexMM-Launcher-Setup.exe`.
-2. Open **CodexMM → Edit .env** from the Start menu and fill in the required credentials. The launcher reports missing fields before it starts.
+2. Open **CodexMM**. If no provider is configured, choose one and select **Save and launch**. Add providers later from **Start → CodexMM → Model settings**. Credentials are stored locally in the plain-text `.env` file. Keep it private.
 3. Double-click **CodexMM** on the desktop and choose a model in the Codex window. The gateway runs in the background and selects a free port if the default is busy.
 
 The installer, setup shortcuts, and launch messages support English and Simplified Chinese. They follow the Windows display language. The Codex chat window uses its own language setting.
@@ -29,7 +29,7 @@ The installer, setup shortcuts, and launch messages support English and Simplifi
 | Cursor Composer | Set the optional `CURSOR_API_KEY`. The launcher downloads the Cursor SDK from npm on first use. |
 | Antigravity | Install an ACP-capable Antigravity CLI and sign in with your subscription. Use `ANTIGRAVITY_CLI` if the CLI is installed in a custom location. |
 
-The current startup check requires the DeepSeek and Ark credentials. The model picker is populated from the models each configured account can use.
+One working provider is enough. The model picker lists models available to your configured accounts.
 
 ## Reasoning and output
 

@@ -55,6 +55,10 @@ if (chat && gpt) throw Error('The live Chinese chat mode is for DeepSeek and Dou
 if (vision && !chat) throw Error('Image validation requires chat mode');
 if (allowOtherImages && !vision) throw Error('Image uploads require vision mode');
 if (persistent && chat && !attach) providers.push(...await loadAgentProviders(root));
+if (persistent && chat && !attach && !providers.length) {
+  console.error('No models available. Check credentials, subscription and network. 未获取到模型，请检查凭据、登录状态和网络。');
+  process.exit(43);
+}
 const portOption = process.argv.find(arg => arg.startsWith('--port='));
 const requestedPort = portOption ? Number(portOption.slice(7)) : 0;
 if (!Number.isInteger(requestedPort) || requestedPort < 0 || requestedPort > 65535) throw Error('Invalid port');

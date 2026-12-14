@@ -23,17 +23,16 @@ function arkAccessKeys(values) {
   };
 }
 
-export async function missingDesktopKeys() {
-  const values = await readProviderSettings();
+export function configuredProviders(values) {
   const {accessKeyId, secretKey} = arkAccessKeys(values);
-  return Object.entries({DEEPSEEK_API_KEY:values.DEEPSEEK_API_KEY, ARK_API_KEY:values.ARK_API_KEY,
-    ARK_ACCESS_KEY_ID:accessKeyId, ARK_SECRET_ACCESS_KEY:secretKey})
-    .filter(([,key]) => !key?.trim()).map(([name]) => name);
+  return specifications.filter(spec => spec.prefix === 'DEEPSEEK' ? values.DEEPSEEK_API_KEY?.trim()
+    : values.ARK_API_KEY?.trim() && accessKeyId?.trim() && secretKey?.trim());
 }
 
-export async function loadProviders() {
-  const values = await readProviderSettings();
-  return specifications.map(spec => {
+export async function loadProviders(desktop = false) {
+  const values = {...parseEnv(await readFile(new URL('./.env.example',import.meta.url),'utf8')), ...await readProviderSettings()};
+  return (desktop ? configuredProviders(values) : specifications).flatMap(spec => {
+    try {
     const apiKey = values[`${spec.prefix}_API_KEY`];
     const model = values[`${spec.prefix}_MODEL_ID`];
     const base = values[`${spec.prefix}_BASE_URL`];
@@ -47,6 +46,11 @@ export async function loadProviders() {
     url.pathname = `${basePath}/responses`;
     if (spec.prefix === 'DEEPSEEK') return {...spec, model, url, apiKey};
     return {...spec, model, url, apiKey, ...arkAccessKeys(values)};
+    } catch (error) {
+      if (!desktop) throw error;
+      console.warn(spec.prefix + ' configuration invalid. Check the official endpoint and model ID.');
+      return [];
+    }
   });
 }
 
@@ -111,7 +115,7 @@ async function discoverModels(provider) {
 }
 
 export async function discoverDesktopProviders() {
-  const providers = await loadProviders();
+  const providers = await loadProviders(true);
   const results = await Promise.allSettled(providers.map(discoverModels));
   const models = [];
   for (const [index, result] of results.entries()) {
@@ -125,7 +129,6 @@ export async function discoverDesktopProviders() {
       console.warn(`${prefix} model catalog unavailable (${detail}).`);
     }
   }
-  if (models.length === 0) throw Error('Could not load any chat models. Check the API keys and your connection.');
   return models;
 }
 

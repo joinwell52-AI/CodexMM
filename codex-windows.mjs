@@ -6,7 +6,8 @@ import {createServer} from 'node:net';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseEnv, promisify} from 'node:util';
-import {missingDesktopKeys} from './real-responses.mjs';
+import {configuredProviders} from './real-responses.mjs';
+import {homedir} from 'node:os';
 
 const directory = import.meta.dirname;
 const profile = join(directory, '.picker-profile');
@@ -113,11 +114,6 @@ async function start() {
   } catch (error) {
     if (error.code !== 'EEXIST') throw error;
   }
-  const missing = await missingDesktopKeys();
-  if (missing.length) {
-    const message = localized('Edit .env to fill in the missing fields, then start CodexMM again.', '请编辑 .env 文件，填写缺少的字段后重新启动。');
-    throw Error([message, envFile, ...missing].join('\n'));
-  }
   const explicitPort = process.env.CODEX_PICKER_PORT;
   let port = Number(explicitPort ?? await savedPort() ?? '50529');
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -127,6 +123,16 @@ async function start() {
   const health = await pickerHealth(port);
   if (isOurProfile(health)) flags.push('--attach');
   else {
+    const settings = parseEnv((await readFile(envFile,'utf8')).replace(/^\uFEFF/,''));
+    const cli = process.env.ANTIGRAVITY_CLI || settings.ANTIGRAVITY_CLI || join(homedir(),'.gemini','bin','agy.exe');
+    if (!configuredProviders(settings).length && !(process.env.CURSOR_API_KEY || settings.CURSOR_API_KEY)?.trim()
+        && !process.env.CURSOR_KEY_FILE && !settings.CURSOR_KEY_FILE &&
+        !await access(cli).then(()=>true,()=>false) &&
+        !await access(join(profile,'agent-providers.env')).then(()=>true,()=>false)) {
+      console.error(localized('Configure one provider in .env to begin.', '请在 .env 中配置任意一家模型服务。'));
+      process.exitCode = 42;
+      return;
+    }
     if (health || !(await portAvailable(port))) {
       if (explicitPort) throw Error(localized(`Local port ${port} is unavailable. Change CODEX_PICKER_PORT and retry.`, `本地端口 ${port} 已被占用或不可用，请更换 CODEX_PICKER_PORT 后重试。`));
       console.log(localized(`Local port ${port} is unavailable. Selecting a free port.`, `本地端口 ${port} 不可用，将自动选择空闲端口。`));

@@ -15,7 +15,7 @@
 ## 安装和启动
 
 1. 在 Windows x64 上安装官方 Codex 桌面版。下载并运行 `CodexMM-Launcher-Setup.exe`。
-2. 在开始菜单打开「CodexMM → 编辑 .env」，填写需要的凭据。必填项缺失时，启动器会提示编辑 `.env`。
+2. 打开 CodexMM，未配置时选择一家服务，按提示填写后点「保存并启动」。以后从「开始菜单 → CodexMM → 模型设置」添加服务。凭据保存在本机的明文文件 .env 中，请勿分享。
 3. 双击桌面上的 **CodexMM**，在打开的 Codex 窗口里选择模型。网关在后台运行，默认端口被占用时会自动选用空闲端口。
 
 安装向导、开始菜单配置入口和启动提示支持简体中文及英语，随 Windows 语言显示。Codex 聊天界面使用 Codex 自己的语言设置。
@@ -29,7 +29,7 @@
 | Cursor Composer | 选填 `CURSOR_API_KEY`，首次使用时会从 npm 下载 Cursor SDK。 |
 | Antigravity | 安装支持 ACP 的本机 Antigravity CLI，并使用有订阅的账号登录。CLI 不在默认位置时填写 `ANTIGRAVITY_CLI`。 |
 
-当前版本的启动检查要求填写 DeepSeek 和火山方舟的凭据。模型列表根据各账号实际可用的模型生成。
+只要有一家服务可用就能启动。模型列表根据各账号实际可用的模型生成。
 
 ## 思考强度和输出长度
 
