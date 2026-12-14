@@ -2,21 +2,26 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.2.4
+# CodexMM Launcher v0.2.5
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
 
-## What's new in v0.2.4 · December 14, 2026
+## What's new in v0.2.5 · December 14, 2026
 
-**[Download v0.2.4 for Windows x64](https://github.com/joinwell52-AI/CodexMM/releases/download/v0.2.4/CodexMM-Launcher-Setup.exe)** · [Release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.4)
+**[Download v0.2.5 for Windows x64](https://github.com/joinwell52-AI/CodexMM/releases/download/v0.2.5/CodexMM-Launcher-Setup.exe)** · [Release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.5)
+
+- **Windows launch fallback.** If Windows denies direct startup with `EPERM` or `EACCES`, CodexMM retries through the official app execution alias with the same isolated profile. If both attempts fail, open the official Codex app from Start under the same Windows account and check `logs/launcher.log`.
+- **Restored the Codex + M icon** on the installer, launcher, desktop and Start menu shortcuts.
+
+**Upgrading?** Close CodexMM and run the installer in the same directory to keep your `.env` and chat history.
+
+### Previous update · [v0.2.4](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.4)
 
 - **Start with one provider.** DeepSeek, Doubao, Cursor Composer and Antigravity each work independently. For example, you can start with just a DeepSeek API key and leave all Ark fields blank.
 - **Set up from the launcher.** On first launch, choose a provider in the English or Simplified Chinese setup window. Only its fields appear. Enter your credentials and click **Save and launch**. Keys are masked on screen.
 - **Add providers later.** Open **Start → CodexMM → Model settings**. If you already have a working configuration, the launcher skips setup.
 
-**Upgrading?** Close CodexMM and run the installer in the same directory to keep your `.env` and chat history.
-
-### Previous update · [v0.2.3](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.3)
+### [v0.2.3](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.3)
 
 New DeepSeek and Doubao chats default to maximum reasoning. CodexMM removed its fixed 4,096-token reply cap, 10,000-token tool output default and short request deadlines. It also forwards more Codex function tools. Provider and context limits still apply.
 
@@ -69,7 +74,7 @@ Select **Doubao (Volcengine Ark)**. Enable the models you want in Ark and fill i
 ### Antigravity
 
 1. Install the [Antigravity CLI](https://antigravity.google/docs/getting-started/) with ACP support and sign in using your subscription account. This route uses the CLI login and requires no Gemini API key.
-2. Select **Antigravity**. Leave **Path to agy.exe** blank if the file is at `%USERPROFILE%\.gemini\bin\agy.exe`. Otherwise enter the full path to `agy.exe` (`ANTIGRAVITY_CLI`), including the filename. CodexMM lists models available through that CLI session.
+2. **CodexMM automatically checks the default CLI location** (`%USERPROFILE%\.gemini\bin\agy.exe`) at launch. If you signed in there, leave the path blank. Only for a custom installation, select **Antigravity** in Model settings and enter the full path to `agy.exe` (`ANTIGRAVITY_CLI`), including the filename.
 
 ![Antigravity setup with the optional path to agy.exe](docs/assets/setup-antigravity-en-US.png)
 

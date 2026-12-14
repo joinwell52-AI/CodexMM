@@ -377,8 +377,41 @@ if (gatewayOnly) {
   const flags = [`--user-data-dir=${userData}`,'--proxy-server=http://127.0.0.1:1'];
   if (thread) flags.push(`codex://threads/${thread}`);
   else if (newChat) flags.push('codex://threads/new');
-  const app = spawn(desktop,flags,{env,cwd,stdio:'ignore'});
-  app.on('error',error => { console.error(JSON.stringify({launchError:error.code,root})); server.close(); });
+  async function launchDesktop(executable) {
+    const child = spawn(executable,flags,{env,cwd,stdio:'ignore'});
+    await once(child,'spawn');
+    return child;
+  }
+  let app;
+  try {
+    try {
+      app = await launchDesktop(desktop);
+    } catch (direct) {
+      if (process.platform !== 'win32' || !process.env.LOCALAPPDATA ||
+          !['EPERM','EACCES'].includes(direct.code)) throw direct;
+      // Use the package-specific alias registered for this Windows user.
+      const alias = join(process.env.LOCALAPPDATA,'Microsoft','WindowsApps',
+        'OpenAI.Codex_2p2nqsd0c76g0','chatgpt-desktop.exe');
+      console.log(JSON.stringify({directLaunchError:direct.code,retry:'appExecutionAlias'}));
+      try {
+        app = await launchDesktop(alias);
+      } catch (fallback) {
+        console.log(JSON.stringify({aliasLaunchError:fallback.code}));
+        throw direct;
+      }
+    }
+  } catch (error) {
+    server.close();
+    console.log(JSON.stringify({launchError:error.code,desktop,cwd}));
+    const zh = /^zh\b/i.test(process.env.CODEXMM_LANG ?? Intl.DateTimeFormat().resolvedOptions().locale);
+    const denied = ['EPERM','EACCES'].includes(error.code);
+    const message = denied
+      ? (zh ? 'Windows 拒绝启动 Codex。请用当前 Windows 账号从开始菜单打开官方 Codex，确认能正常启动后再重试。'
+            : 'Windows denied access to Codex. Open the official Codex app from Start with this Windows account, then retry.')
+      : (zh ? '无法启动 Codex，请检查当前账号的桌面版安装。' : 'Could not start Codex. Check the desktop installation for this account.');
+    console.error(message + ' (' + (error.code ?? 'spawn') + ')');
+    process.exit(1);
+  }
   app.on('exit',(code,signal) => { console.log(JSON.stringify({desktopExit:code,signal})); server.close(); });
   console.log(JSON.stringify({desktopPid:app.pid,root,codexHome,userData,port,models:models.length,thread}));
   await delay(3000);

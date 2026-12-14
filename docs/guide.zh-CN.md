@@ -2,21 +2,26 @@
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.2.4
+# Codex多模型启动器 v0.2.5
 
 **CodexMM Launcher** 是适用于 Windows 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
 
-## v0.2.4 更新内容 · 2026 年 12 月 14 日
+## v0.2.5 更新内容 · 2026 年 12 月 14 日
 
-**[下载 v0.2.4 Windows x64 安装包](https://github.com/joinwell52-AI/CodexMM/releases/download/v0.2.4/CodexMM-Launcher-Setup.exe)** · [查看发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.4)
+**[下载 v0.2.5 Windows x64 安装包](https://github.com/joinwell52-AI/CodexMM/releases/download/v0.2.5/CodexMM-Launcher-Setup.exe)** · [查看发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.5)
+
+- **启动被拒绝时自动重试。** 如果 Windows 直接启动 Codex 时返回 `EPERM` 或 `EACCES`，CodexMM 会通过官方应用注册的启动别名重试，沿用同一份独立配置。如果仍然失败，请用当前 Windows 账号从开始菜单打开官方 Codex，并查看 `logs/launcher.log`。
+- **恢复 Codex＋蓝色 M 图标。** 安装包、启动程序、桌面和开始菜单快捷方式统一使用该图标。
+
+**从旧版升级**时，请先退出 CodexMM，再运行安装包，沿用原安装目录即可保留 `.env` 和聊天记录。
+
+### 上一版 · [v0.2.4](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.4)
 
 - **只配一家就能启动。** DeepSeek、豆包、Cursor Composer 和 Antigravity 均可独立使用。例如，只用 DeepSeek 时，填一个 API Key 即可，火山方舟的字段可以全部留空。
 - **首次启动直接引导配置。** 新增中英文设置窗口，选哪家就只显示哪家的输入项。密钥默认隐藏，填好后点击「保存并启动」即可。
 - **随时添加其他服务。** 从「开始菜单 → CodexMM → 模型设置」进入。已有可用配置时，启动器会跳过设置窗口。
 
-**从旧版升级**时，请先退出 CodexMM，再运行安装包，沿用原安装目录即可保留 `.env` 和聊天记录。
-
-### 上一版 · [v0.2.3](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.3)
+### [v0.2.3](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.3)
 
 DeepSeek 和豆包新聊天默认使用最高思考档。启动器取消了固定的 4,096 token 回复上限、10,000 token 工具输出默认限制和较短的请求超时设定，并支持更多 Codex 函数工具。实际容量仍受服务商和上下文窗口限制。
 
@@ -69,7 +74,7 @@ DeepSeek 和豆包新聊天默认使用最高思考档。启动器取消了固�
 ### Antigravity
 
 1. 安装支持 ACP 的 [Antigravity CLI](https://antigravity.google/docs/getting-started/)，用订阅账号登录。通过这条线路使用 Gemini 时，无需填写 Gemini API Key。
-2. 选择 **Antigravity**。如果程序位于 `%USERPROFILE%\.gemini\bin\agy.exe`，「agy.exe 路径」可以留空。安装在其他位置时，填写包含 `agy.exe` 文件名的完整路径（`ANTIGRAVITY_CLI`）。启动器会列出该 CLI 登录账号可用的模型。
+2. **CodexMM 启动时会自动检测默认路径**（`%USERPROFILE%\.gemini\bin\agy.exe`）。按默认路径安装并登录后，无需填写路径。只有安装在其他位置时，才需要在「模型设置」里选择 **Antigravity**，填写包含 `agy.exe` 文件名的完整路径（`ANTIGRAVITY_CLI`）。
 
 ![Antigravity 配置窗口，默认安装位置可留空](assets/setup-antigravity-zh-CN.png)
 

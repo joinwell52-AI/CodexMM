@@ -70,7 +70,8 @@ def build_installer(upstream, output_dir, iscc, chinese_messages):
         (payload / QUICK_START).write_bytes(quick_start_bytes())
 
         icon_path = build / 'CodexMM.ico'
-        build_icon(installer / 'assets' / 'codex-multimodel.png', icon_path)
+        build_icon(ROOT / 'docs' / 'assets' / 'codexmm-desktop-icon.png', icon_path)
+        shutil.copyfile(icon_path, payload / 'CodexMM-classic.ico')
         csc = Path(os.environ['SystemRoot']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
         subprocess.run([str(csc), '/nologo', '/target:winexe', '/optimize+', '/codepage:65001',
                         '/reference:System.Windows.Forms.dll', f'/win32icon:{icon_path}',
