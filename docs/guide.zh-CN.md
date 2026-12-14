@@ -2,14 +2,15 @@
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.2.7
+# Codex多模型启动器 v0.2.8
 
 **CodexMM Launcher** 是适用于 Windows 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
 
-## v0.2.7 更新内容 · 2026 年 12 月 14 日
+## v0.2.8 更新内容 · 2026 年 12 月 14 日
 
-**[Windows x64 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe)** · **[独立清理工具](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe)** · [查看发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.7)
+**[Windows x64 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe)** · **[独立清理工具](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe)** · [查看发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.8)
 
+- **修复彻底卸载残留。** 选择删除个人数据后，卸载程序会分别清除并核对 `.env` 和 `.picker-profile`，支持超过 260 个字符的深层路径。如果有文件被占用，关闭占用它的程序后点击「重试」。静默卸载仍保留个人数据。
 - **CodexMM-Launcher-Setup.exe** 用于安装或升级。卸载时会检查本安装目录的进程，先请求正常退出，强制结束前会再次确认。
 - **CodexMM-Cleanup.exe** 用于旧版卸载后的残留清理。把工具下载到原安装目录以外，运行后选择残留的 CodexMM 文件夹，无需重装。如果仍在 Windows「已安装的应用」中，请先正常卸载。
 - **询问是否永久删除个人数据时，选「否」保留密钥、配置和聊天记录。** 选「是」将永久删除这些数据。

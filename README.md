@@ -2,14 +2,15 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.2.7
+# CodexMM Launcher v0.2.8
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
 
-## What's new in v0.2.7 · December 14, 2026
+## What's new in v0.2.8 · December 14, 2026
 
-**[Windows x64 installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe)** · **[Standalone cleanup tool](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe)** · [Release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.7)
+**[Windows x64 installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe)** · **[Standalone cleanup tool](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe)** · [Release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.8)
 
+- **Fixed incomplete personal data removal.** If you choose to erase personal data, the uninstaller removes and verifies `.env` and `.picker-profile` separately, including paths longer than 260 characters. If a file is locked, close the app using it and click Retry. Silent uninstall keeps personal data.
 - **CodexMM-Launcher-Setup.exe** installs or upgrades CodexMM. The uninstaller checks for running processes associated with this installation and asks before forcing them to close.
 - **CodexMM-Cleanup.exe** runs independently after a previous uninstall. Save it outside the old installation folder, run it and select the leftover CodexMM folder. If the app is still installed, uninstall it in Windows first.
 - **Choose No at the personal data prompt** to keep API keys, settings and chat history. Choosing Yes permanently deletes them.

@@ -9,7 +9,9 @@ using System.Threading;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
+[assembly: System.Reflection.AssemblyFileVersion("0.2.8.0")]
 internal static class Cleanup {
+    const string Pending=".codexmm-cleanup-pending";
     static string T(string zh,string en) {return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?zh:en;}
     static bool Same(string a,string b){return String.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
     static string At(string root,string name){return Path.Combine(root,name);}
@@ -43,7 +45,10 @@ internal static class Cleanup {
             throw new IOException(T("请选择本地 CodexMM 安装目录。","Select a local CodexMM installation directory."));
         for(var p=dir;p!=null;p=p.Parent)
             if(Linked(p.FullName))throw new IOException(T("跳过链接目录 ","Skipping linked directory ")+p.FullName);
-        if(!File.Exists(At(root,"Start-CodexMM.exe")) &&
+        bool residual=(Same(dir.Name,"CodexMM Launcher") || Same(dir.Name,"Codex MultiModel")) &&
+            File.Exists(At(root,".env")) && Directory.Exists(At(root,".picker-profile")) &&
+            !Linked(At(root,".picker-profile"));
+        if(!residual && !File.Exists(At(root,Pending)) && !File.Exists(At(root,"Start-CodexMM.exe")) &&
            !File.Exists(At(root,"codex-windows.mjs")) &&
            !(Directory.Exists(At(root,".picker-profile")) && !Linked(At(root,".picker-profile")) &&
              File.Exists(At(root,@".picker-profile\codex\models.json"))))
@@ -94,33 +99,90 @@ internal static class Cleanup {
         if(Running(root).Count!=0)throw new IOException(T("仍有进程占用，清理已停止。","Processes still running. Cleanup stopped."));
         return true;
     }
-    static void Remove(string path){
-        if(!File.Exists(path)&&!Directory.Exists(path))return;
-        if(Linked(path))throw new IOException(T("已跳过链接，请单独检查 ","Skipped link. Inspect ")+path);
-        if(Directory.Exists(path)){
-            foreach(var item in Directory.GetFileSystemEntries(path))Remove(item);
-            Directory.Delete(path,false);
-        }else{
-            File.SetAttributes(path,File.GetAttributes(path)&~FileAttributes.ReadOnly);
-            File.Delete(path);
-        }
+    // Use extended Win32 paths even on .NET Framework with legacy MAX_PATH enabled.
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+    struct Entry {
+        public uint attributes;
+        public System.Runtime.InteropServices.ComTypes.FILETIME creation,access,write;
+        public uint high,low,reserved0,reserved1;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)] public string name;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=14)] public string shortName;
+    }
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern IntPtr FindFirstFile(string path,out Entry entry);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern bool FindNextFile(IntPtr h,out Entry entry);
+    [DllImport("kernel32.dll")] static extern bool FindClose(IntPtr h);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern int GetFileAttributes(string path);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern bool SetFileAttributes(string path,int attrs);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern bool DeleteFile(string path);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern bool RemoveDirectory(string path);
+    static void Fail(string path,int code){
+        if(code!=2 && code!=3)throw new IOException(path+"\n"+new System.ComponentModel.Win32Exception(code).Message);
+    }
+    static List<string> Children(string path){
+        Entry entry;
+        var names=new List<string>();
+        var h=FindFirstFile(path+@"\*",out entry);
+        if(h==new IntPtr(-1)){Fail(path,Marshal.GetLastWin32Error());return names;}
+        try{
+            do{
+                if(entry.name!="." && entry.name!="..")names.Add(entry.name);
+            }while(FindNextFile(h,out entry));
+            int code=Marshal.GetLastWin32Error();
+            if(code!=18)Fail(path,code);
+        }finally{FindClose(h);}
+        return names;
+    }
+    static void Remove(string path,bool tree,List<string> errors){
+        try{
+            int attrs=GetFileAttributes(path);
+            if(attrs==-1){Fail(path,Marshal.GetLastWin32Error());return;}
+            bool dir=(attrs & (int)FileAttributes.Directory)!=0;
+            bool link=(attrs & (int)FileAttributes.ReparsePoint)!=0;
+            if(dir && !link){
+                if(!tree)throw new IOException(T("意外的目录 ","Unexpected directory ")+path);
+                int before=errors.Count;
+                foreach(string name in Children(path))Remove(path+@"\"+name,true,errors);
+                if(errors.Count!=before)return;
+            }
+            // Unlink junctions without traversing them or changing their targets.
+            if(!link && (attrs&1)!=0 && !SetFileAttributes(path,attrs&~1))Fail(path,Marshal.GetLastWin32Error());
+            if(!(dir?RemoveDirectory(path):DeleteFile(path)))Fail(path,Marshal.GetLastWin32Error());
+        }catch(IOException ex){errors.Add(ex.Message);}
     }
     internal static void Clean(string root,bool purge,bool standalone){
         Validate(root);
+        root=new DirectoryInfo(root).FullName.TrimEnd('\\');
         if(Running(root).Count!=0)throw new IOException(T("请关闭此目录中的 CodexMM 后重试。","Close this installation of CodexMM and retry."));
-        foreach(var name in new[]{".npm-cache","node_modules","logs",".skip-welcome"})Remove(At(root,name));
-        if(standalone){
-            foreach(var name in new[]{"Start-CodexMM.exe","CodexMM-classic.ico","CodexMM-desktop-classic.ico"})Remove(At(root,name));
+        var trees=new List<string>{".npm-cache","node_modules","logs"};
+        var files=new List<string>{".skip-welcome"};
+        if(purge){
+            files.Insert(0,".env");
+            trees.Insert(0,".picker-profile");
+        }
+        if(standalone)files.AddRange(new[]{"Start-CodexMM.exe","CodexMM-classic.ico","CodexMM-desktop-classic.ico"});
+        string pending=At(root,Pending);
+        if(purge && !File.Exists(pending))using(File.Open(pending,FileMode.CreateNew,FileAccess.Write)){}
+        string prefix=@"\\?\"+root+@"\";
+        for(int attempt=0;;attempt++){
+            var errors=new List<string>();
+            foreach(string name in files)Remove(prefix+name,false,errors);
+            foreach(string name in trees)Remove(prefix+name,true,errors);
             var runtime=At(root,"runtime");
-            if(Directory.Exists(runtime) && !Linked(runtime)){
-                foreach(var name in new[]{"node.exe","LICENSE",@"node_modules"})Remove(At(runtime,name));
+            if(standalone && Directory.Exists(runtime) && !Linked(runtime)){
+                foreach(string name in new[]{"node.exe","LICENSE","node_modules"})
+                    Remove(prefix+@"runtime\"+name,name=="node_modules",errors);
                 if(!Directory.EnumerateFileSystemEntries(runtime).Any())Directory.Delete(runtime,false);
             }
+            foreach(string name in files.Concat(trees)){
+                if(GetFileAttributes(prefix+name)!=-1)errors.Add(At(root,name));
+                else Fail(At(root,name),Marshal.GetLastWin32Error());
+            }
+            if(errors.Count==0)break;
+            if(attempt>=2)throw new IOException(T("未能删除以下项目，请解除占用或检查权限后重试。","Could not delete these items. Check permissions and close files before retrying.")+
+                "\n"+String.Join("\n",errors.Distinct().Take(5)));
+            Thread.Sleep(350);
         }
-        if(purge){
-            Remove(At(root,".picker-profile"));
-            Remove(At(root,".env"));
-        }
+        if(purge)File.Delete(pending);
         if(standalone && !Directory.EnumerateFileSystemEntries(root).Any())Directory.Delete(root,false);
     }
     [STAThread] static int Main(string[] args){
@@ -152,7 +214,13 @@ internal static class Cleanup {
             }
             bool purge=!silent && Ask(root+T("\n\n是否同时永久删除 .env 密钥、独立配置、登录状态和全部 CodexMM 聊天记录？\n\n选「否」保留这些数据。删除后无法撤销。",
                 "\n\nPermanently erase .env keys, profile, sign-ins and all CodexMM chats? Choose No to keep them. This cannot be undone."));
-            Clean(root,purge,standalone);
+            for(;;){
+                try{Clean(root,purge,standalone);break;}
+                catch(IOException e){
+                    if(silent || MessageBox.Show(e.Message,"CodexMM",MessageBoxButtons.RetryCancel,
+                        MessageBoxIcon.Warning)!=DialogResult.Retry)return 1;
+                }
+            }
             if(standalone)MessageBox.Show((purge?T("已清理程序和个人数据。","App and personal data removed."):T("已清理程序残留，保留配置和聊天。","App remnants removed. Settings and chats kept."))+
                 (Directory.Exists(root)?Environment.NewLine+root:""),"CodexMM");
             return 0;
