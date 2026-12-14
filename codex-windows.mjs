@@ -1,12 +1,13 @@
 import {execFile, spawn} from 'node:child_process';
 import {constants} from 'node:fs';
-import {access, copyFile, readFile} from 'node:fs/promises';
+import {access, copyFile, readFile, stat} from 'node:fs/promises';
 import {once} from 'node:events';
 import {createServer} from 'node:net';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseEnv, promisify} from 'node:util';
-import {configuredProviders} from './real-responses.mjs';
+import {configuredProviders, loadProviders, discoverModels} from './real-responses.mjs';
+import {loadAgentProviders} from './agent-providers.mjs';
 import {homedir} from 'node:os';
 
 const directory = import.meta.dirname;
@@ -70,9 +71,9 @@ async function portAvailable(port) {
   return true;
 }
 
-async function prepareCursorSdk() {
-  const settings = parseEnv((await readFile(envFile, 'utf8')).replace(/^\uFEFF/, ''));
-  if (!(process.env.CURSOR_API_KEY ?? settings.CURSOR_API_KEY)?.trim()) return;
+async function prepareCursorSdk(candidate) {
+  const settings = candidate ?? parseEnv((await readFile(envFile, 'utf8')).replace(/^\uFEFF/, ''));
+  if (!(settings.CURSOR_API_KEY || process.env.CURSOR_API_KEY)?.trim()) return;
 
   const npmCli = join(directory, 'runtime', 'node_modules', 'npm', 'bin', 'npm-cli.js');
   try {
@@ -102,6 +103,34 @@ async function prepareCursorSdk() {
   }
 }
 
+async function checkProviders(indices) {
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  const candidate = parseEnv(Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/,''));
+  const api = await loadProviders(true,candidate);
+  await Promise.all(indices.map(async index => {
+    const name = ['DEEPSEEK','ARK','Cursor','Antigravity'][index];
+    let count = 0, reason = 'connection';
+    try {
+      if (index < 2) {
+        const provider = api.find(p => p.prefix === name);
+        if (!provider) reason = 'settings';
+        else count = (await discoverModels(provider)).length;
+      } else {
+        if (index === 2) await prepareCursorSdk(candidate);
+        count = (await loadAgentProviders(profile,name,candidate)).length;
+        reason = index === 2 ? 'cursor' : 'cli';
+      }
+    } catch (error) {
+      const message = String(error.message);
+      reason = /^HTTP (\d{3})$/.exec(message)?.[1] ??
+        (/activation lookup|activation list/.test(message) ? 'activation' :
+         /no compatible/.test(message) ? 'empty' : 'connection');
+    }
+    console.log('CHECK ' + index + ' ' + count + ' ' + (count ? 'ok' : reason));
+  }));
+}
+
 async function run(command, args) {
   const child = spawn(command, args, {stdio:'inherit', windowsHide:true});
   const [code] = await once(child, 'exit');
@@ -121,11 +150,18 @@ async function start() {
   }
   const flags = ['--workspace-profile', '--chat', '--vision', '--allow-other-images', '--new-chat'];
   const health = await pickerHealth(port);
-  if (isOurProfile(health)) flags.push('--attach');
+  if (isOurProfile(health)) {
+    const catalog = await stat(join(profile,'codex','models.json'));
+    if ((await stat(envFile)).mtimeMs > catalog.mtimeMs) {
+      throw Error(localized('Settings saved. Fully quit the running CodexMM instance, then reopen it to refresh the model list.',
+        '配置已保存。请完全退出正在运行的 CodexMM，再重新打开以刷新模型列表。'));
+    }
+    flags.push('--attach');
+  }
   else {
     const settings = parseEnv((await readFile(envFile,'utf8')).replace(/^\uFEFF/,''));
-    const cli = process.env.ANTIGRAVITY_CLI || settings.ANTIGRAVITY_CLI || join(homedir(),'.gemini','bin','agy.exe');
-    if (!configuredProviders(settings).length && !(process.env.CURSOR_API_KEY || settings.CURSOR_API_KEY)?.trim()
+    const cli = settings.ANTIGRAVITY_CLI || process.env.ANTIGRAVITY_CLI || join(homedir(),'.gemini','bin','agy.exe');
+    if (!configuredProviders(settings).length && !(settings.CURSOR_API_KEY || process.env.CURSOR_API_KEY)?.trim()
         && !process.env.CURSOR_KEY_FILE && !settings.CURSOR_KEY_FILE &&
         !await access(cli).then(()=>true,()=>false) &&
         !await access(join(profile,'agent-providers.env')).then(()=>true,()=>false)) {
@@ -153,6 +189,8 @@ try {
   }
   const args = process.argv.slice(2);
   if (args.length === 0) await start();
+  else if (args.length === 2 && args[0] === '--check' && /^[0-3](,[0-3]){0,3}$/.test(args[1]))
+    await checkProviders([...new Set(args[1].split(',').map(Number))]);
   else throw Error(localized('Use the CodexMM shortcut or run Start-CodexMM.cmd.', '请从 CodexMM 快捷方式启动，或运行 Start-CodexMM.cmd。'));
 } catch (error) {
   const missingFile = localized('A required file is missing. Check the installation and start CodexMM again.', '缺少启动文件，请检查安装目录后重试。');

@@ -24,21 +24,25 @@ async function readOptional(path) {
   }
 }
 
-export async function loadAgentProviders(profile) {
+export async function loadAgentProviders(profile, only, candidate) {
+  const settings = candidate ?? parseEnv(await readOptional(new URL('./.env', import.meta.url)));
   const env = {...parseEnv(await readOptional(join(profile, 'agent-providers.env'))),
-    ...parseEnv(await readOptional(new URL('./.env', import.meta.url))), ...process.env};
+    ...settings, ...process.env};
+  for (const key of ['CURSOR_API_KEY','ANTIGRAVITY_CLI']) {
+    if (settings[key]?.trim() || candidate) env[key]=settings[key];
+  }
   let cursorKey = env.CURSOR_API_KEY;
-  if (!cursorKey && env.CURSOR_KEY_FILE) {
+  if (only !== 'Antigravity' && !cursorKey && env.CURSOR_KEY_FILE) {
     const source = await readOptional(resolve(env.CURSOR_KEY_FILE));
     cursorKey = parseEnv(source.split(/\r?\n/).filter(line => /^\s*(?:export\s+)?CURSOR_API_KEY\s*=/.test(line)).join('\n')).CURSOR_API_KEY;
   }
   const cli = resolve(env.ANTIGRAVITY_CLI || join(homedir(), '.gemini', 'bin', 'agy.exe'));
-  const installed = await access(cli).then(() => true, error => {
+  const installed = only !== 'Cursor' && await access(cli).then(() => true, error => {
     if (error.code === 'ENOENT') return false;
     throw error;
   });
   const results = await Promise.all([
-    cursorKey ? discoverCursor(profile, cursorKey) : [],
+    only !== 'Antigravity' && cursorKey ? discoverCursor(profile, cursorKey) : [],
     installed ? discoverAntigravity(profile, cli) : [],
   ]);
   return results.flat();
@@ -50,6 +54,7 @@ async function discoverCursor(profile, cursorKey) {
     const models = await Promise.race([sdk.Cursor.models.list({apiKey:cursorKey}), delay(12000, null, {ref:false})]);
     if (!models) throw Error('Cursor catalog timed out');
     const composer = models.filter(({id}) => /^composer[-.\w]*$/i.test(id));
+    if (!composer.length) console.warn('Cursor no Composer models');
     console.log(`Cursor model catalog refreshed (${composer.length} Composer models of ${models.length}).`);
     return composer.map(({id:model, displayName}) => ({provider:'Cursor', label:`Cursor-${displayName || model}`,
       alias:`lab-real/cursor-${model}`, model, image:true, agent:true,

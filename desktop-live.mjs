@@ -372,6 +372,7 @@ if (gatewayOnly) {
   console.log(JSON.stringify({gatewayPid:process.pid,root,codexHome,port,gpt,mode:'gateway-only'}));
 } else {
   if (persistent) {
+    if (!attach && process.env.CODEXMM_GUI === '1') console.error('CODEXMM_DISCOVERY_DONE');
     console.log(`Picker gateway ready at http://127.0.0.1:${port}/v1 (${models.length} models).`);
   }
   const flags = [`--user-data-dir=${userData}`,'--proxy-server=http://127.0.0.1:1'];

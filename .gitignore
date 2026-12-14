@@ -1,6 +1,7 @@
 .env*
 !.env.example
 .picker-profile/
+.skip-welcome
 .npm-cache/
 node_modules/
 dist/

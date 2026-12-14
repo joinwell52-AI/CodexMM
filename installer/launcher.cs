@@ -22,7 +22,12 @@ internal static class Launcher
         {
             Directory.CreateDirectory(logs);
             Application.EnableVisualStyles();
-            if (Array.IndexOf(args, "--settings") >= 0 && !Configure(app, false)) return;
+            if (Array.IndexOf(args, "--settings") >= 0) {
+                Configure(app, false);
+                return;
+            } else if (Array.IndexOf(args, "--welcome") >= 0 || !File.Exists(Path.Combine(app,".skip-welcome"))) {
+                if (!Welcome(app)) return;
+            }
             while (true)
             {
             int result;
@@ -31,12 +36,14 @@ internal static class Launcher
             start.WorkingDirectory = app;
             start.UseShellExecute = false;
             start.CreateNoWindow = true;
+            start.EnvironmentVariables["CODEXMM_GUI"]="1";
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
             start.StandardOutputEncoding = Encoding.UTF8;
             start.StandardErrorEncoding = Encoding.UTF8;
 
             var diagnostics = new Queue<string>();
+            var failures = new List<string>();
             var sync = new object();
             using (var log = new StreamWriter(new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite), new UTF8Encoding(false)))
             using (var process = new Process { StartInfo = start })
@@ -48,11 +55,33 @@ internal static class Launcher
                 };
                 process.ErrorDataReceived += (sender, output) => {
                     if (output.Data == null) return;
+                    string summary=null;
+                    if (output.Data=="CODEXMM_DISCOVERY_DONE") {
+                        if (failures.Count==0) return;
+                        summary=String.Join(Environment.NewLine,failures);
+                    }
+                    if (summary!=null) {
+                        var message=T("以下服务未加载，其他模型可以继续使用。","These providers did not load. Other models are still available.")+
+                            "\n\n"+summary+"\n\n"+T("请在开始菜单打开「CodexMM → 模型设置」检查配置。","Check Start → CodexMM → Model settings.");
+                        System.Threading.ThreadPool.QueueUserWorkItem(_=>MessageBox.Show(message,"CodexMM",MessageBoxButtons.OK,MessageBoxIcon.Warning));
+                        return;
+                    }
                     lock (sync)
                     {
                         log.WriteLine(output.Data);
                         if (diagnostics.Count == 10) diagnostics.Dequeue();
                         diagnostics.Enqueue(output.Data);
+                        var issue=Regex.Match(output.Data,@"^(DEEPSEEK|ARK|Cursor|Antigravity) (?:model catalog unavailable|model discovery failed|ACP model discovery failed|configuration invalid|is configured\. Install|configuration incomplete|no Composer models)");
+                        if(issue.Success) {
+                            var code=Regex.Match(output.Data,@"HTTP \d{3}");
+                            string reason=output.Data.Contains("incomplete")?T("缺少凭据","Missing credentials"):
+                                output.Data.Contains("Install @cursor")?T("SDK 尚未安装","SDK unavailable"):
+                                output.Data.Contains("no compatible")||output.Data.Contains("no Composer")?T("未查到可用模型","No eligible models"):
+                                output.Data.Contains("activation lookup")?T("开通状态查询失败，请检查 AK/SK","Check Ark activation access keys"):
+                                output.Data.Contains("configuration invalid")?T("请检查服务地址和模型 ID","Check endpoint and model ID"):
+                                T("查询失败，请检查网络和账号权限","Check connection and account access");
+                            failures.Add((issue.Groups[1].Value=="ARK"?T("豆包","Doubao"):issue.Groups[1].Value)+"  "+code.Value+"  "+reason);
+                        }
                     }
                 };
                 process.Start();
@@ -66,7 +95,7 @@ internal static class Launcher
                     ShowError(details, logPath);
                 }
             }
-            if ((result != 42 && result != 43) || !Configure(app, result == 43)) return;
+            if ((result != 42 && result != 43) || !Configure(app, result == 43) || !Welcome(app)) return;
             }
         }
         catch (Exception error)
@@ -76,6 +105,138 @@ internal static class Launcher
     }
 
     static string T(string zh, string en) { return Chinese ? zh : en; }
+    static int selectedProvider;
+    static readonly Dictionary<int,string> checks=new Dictionary<int,string>();
+    static string[] names {get{return new[]{"DeepSeek",T("豆包 · 火山方舟","Doubao · Ark"),"Cursor Composer","Antigravity · Gemini"};}}
+
+    static Dictionary<int,string> CheckModels(string app,List<int> changed,string candidate) {
+        var results=new Dictionary<int,string>();
+        foreach(int i in changed) results[i]=T("检查未完成","Check failed");
+        var start=new ProcessStartInfo(Path.Combine(app,"runtime","node.exe"),
+            "\""+Path.Combine(app,"codex-windows.mjs")+"\" --check "+String.Join(",",changed));
+        start.WorkingDirectory=app;
+        start.UseShellExecute=false;
+        start.CreateNoWindow=true;
+        start.RedirectStandardOutput=true;
+        start.RedirectStandardError=true;
+        start.RedirectStandardInput=true;
+        using(var p=Process.Start(start)){
+            p.BeginErrorReadLine();
+            var output=p.StandardOutput.ReadToEndAsync();
+            var bytes=Encoding.UTF8.GetBytes(candidate);
+            p.StandardInput.BaseStream.Write(bytes,0,bytes.Length);
+            p.StandardInput.Close();
+            if(!p.WaitForExit(165000)){p.Kill();return results;}
+            foreach(Match m in Regex.Matches(output.Result,@"(?m)^CHECK ([0-3]) (\d+) ([a-z0-9]+)\r?$")){
+                int i=Int32.Parse(m.Groups[1].Value);
+                string count=m.Groups[2].Value, reason=m.Groups[3].Value;
+                if(!results.ContainsKey(i))continue;
+                results[i]=count!="0"?count+T(" 个模型"," models"):
+                    reason=="activation"?T("检查 AK/SK 权限","Check AK/SK"):
+                    reason=="empty"?T("无可用模型","No models"):
+                    reason=="cli"?T("检查 CLI 登录","Check CLI login"):
+                    reason=="cursor"?T("检查 Key、SDK 或网络","Check key/SDK/network"):
+                    reason=="settings"?T("配置不完整","Check settings"):
+                    Regex.IsMatch(reason,@"^\d{3}$")?"HTTP "+reason:T("连接失败","Connection failed");
+            }
+        }
+        return results;
+    }
+
+    static string CliPath(string value) {
+        if(String.IsNullOrWhiteSpace(value))value=Environment.GetEnvironmentVariable("ANTIGRAVITY_CLI");
+        if(String.IsNullOrWhiteSpace(value))value=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),@".gemini\bin\agy.exe");
+        return value.Trim().Trim('"');
+    }
+
+    static bool Welcome(string app)
+    {
+        string marker=Path.Combine(app,".skip-welcome");
+        bool skipNext=File.Exists(marker);
+        while (true) {
+            var result=ShowWelcome(app,ref skipNext);
+            if(result==DialogResult.Yes) {
+                Configure(app,false);
+                continue;
+            }
+            if(result!=DialogResult.OK)return false;
+            if(skipNext)File.WriteAllText(marker,"1");
+            else if(File.Exists(marker))File.Delete(marker);
+            return true;
+        }
+    }
+
+    static DialogResult ShowWelcome(string app,ref bool skipNext)
+    {
+        var values=new Dictionary<string,string>();
+        foreach(var file in new[]{Path.Combine(app,".picker-profile","agent-providers.env"),Path.Combine(app,".env")}) {
+            if(!File.Exists(file)) continue;
+            foreach(Match m in Regex.Matches(File.ReadAllText(file),@"(?m)^[ \t]*(?:export[ \t]+)?([A-Z_]+)[ \t]*=([^\r\n]*)"))
+                values[m.Groups[1].Value]=m.Groups[2].Value.Trim().Trim('"','\'');
+        }
+        Func<string,string> get=k=>values.ContainsKey(k)?values[k]:"";
+        string cli=CliPath(get("ANTIGRAVITY_CLI"));
+        bool arkKeys=get("ARK_ACCESS_KEY_ID")!="" || get("ARK_SECRET_ACCESS_KEY")!="";
+        bool[] ready={
+            get("DEEPSEEK_API_KEY")!="",
+            get("ARK_API_KEY")!="" && get(arkKeys?"ARK_ACCESS_KEY_ID":"ACCESS_KEY_ID")!="" && get(arkKeys?"ARK_SECRET_ACCESS_KEY":"SECRET_ACCESS_KEY")!="",
+            !String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CURSOR_API_KEY")??get("CURSOR_API_KEY")) || File.Exists(Environment.GetEnvironmentVariable("CURSOR_KEY_FILE")??get("CURSOR_KEY_FILE")),
+            File.Exists(cli)
+        };
+        var tips=new[]{"API Key",T("API Key 和 AK / SK","API key and AK / SK"),"Cursor API Key",T("使用本机 CLI 登录","Sign in via local CLI")};
+        var ink=Color.FromArgb(24,35,65);
+        var muted=Color.FromArgb(74,91,117);
+        var blue=Color.FromArgb(40,78,205);
+        using(var form=new Form()){
+            form.Text=T("CodexMM  ·  启动说明","CodexMM  ·  Welcome");
+            form.Font=new Font("Microsoft YaHei UI",10);
+            form.AutoScaleMode=AutoScaleMode.Dpi;
+            form.AutoScaleDimensions=new SizeF(96,96);
+            form.ClientSize=new Size(616,500);
+            form.StartPosition=FormStartPosition.CenterScreen;
+            form.FormBorderStyle=FormBorderStyle.FixedDialog;
+            form.MaximizeBox=false;
+            form.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            form.BackColor=Color.White;
+            form.ForeColor=ink;
+            form.Controls.Add(new PictureBox {Left=28,Top=25,Width=48,Height=48,Image=new Icon(form.Icon,48,48).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom});
+            form.Controls.Add(new Label {Left=87,Top=28,Width=500,Height=43,Font=new Font(form.Font.FontFamily,17,FontStyle.Bold),
+                Text=T("Codex 多模型启动器","CodexMM Launcher")});
+            form.Controls.Add(new Label {Left=28,Top=90,Width=560,Height=56,ForeColor=muted,
+                Text=T("用独立配置打开官方 Codex。配置一家服务即可启动，进入聊天后点击输入框旁的模型名称切换模型。","Open Codex with a separate profile. Set up one provider, then use the model picker beside the chat box to switch models.")});
+            for(int i=0;i<4;i++){
+                var row=new Panel {Left=28,Top=149+i*49,Width=560,Height=46,BackColor=Color.FromArgb(244,247,252)};
+                int index=i;
+                row.Controls.Add(new Label {Left=13,Top=12,Height=26,Width=185,Text=names[i]});
+                row.Controls.Add(new Label {Left=200,Top=12,Height=26,Width=141,Text=tips[i],ForeColor=muted});
+                var link=new LinkLabel {Left=485,Top=12,Height=26,Width=74,Text=T("配置","Set up")};
+                link.LinkClicked+=delegate{selectedProvider=index;form.DialogResult=DialogResult.Yes;};
+                row.Controls.Add(link);
+                string status;
+                bool tested=checks.TryGetValue(i,out status);
+                row.Controls.Add(new Label {Left=337,Top=6,Height=34,Width=140,TextAlign=ContentAlignment.MiddleCenter,
+                    ForeColor=tested&&!Char.IsDigit(status[0])?Color.Firebrick:ready[i]?Color.FromArgb(0,116,86):muted,
+                    Text=tested?status:ready[i]?(i==3?T("已检测到 CLI","CLI detected"):T("已填写","Configured")):
+                        (i==3?T("未检测到 CLI","CLI not found"):T("未配置","Not set"))});
+                form.Controls.Add(row);
+            }
+            bool any=Array.IndexOf(ready,true)>=0;
+            form.Controls.Add(new Label {Left=28,Top=359,Width=560,Height=60,ForeColor=muted,
+                Text=!any?T("点击「配置模型」添加服务。已有 Gemini 订阅？安装并登录 Antigravity CLI 后即可自动检测。","Choose Model settings to add a provider. For Gemini, install and sign in to Antigravity CLI."):
+                    ready[3]?T("已检测到 Antigravity CLI，无需填写路径。","Antigravity CLI detected. No path entry needed.")+Environment.NewLine+cli:
+                    T("启动时会查询账号可用的模型。要添加其他服务，请点击「配置模型」。","Available models are checked at launch. Use Model settings to add another provider.")});
+            var skip=new CheckBox {Left=28,Top=437,Width=218,Height=34,Checked=skipNext,Text=T("下次直接启动","Skip this screen next time")};
+            var settings=new Button {Left=267,Top=432,Width=151,Height=43,Text=T("配置模型","Model settings"),DialogResult=DialogResult.Yes};
+            var launch=new Button {Left=430,Top=432,Width=158,Height=43,Text=T("进入 Codex","Open Codex"),Enabled=any,DialogResult=DialogResult.OK};
+            var primary=any?launch:settings;
+            primary.FlatStyle=FlatStyle.Flat; primary.BackColor=blue; primary.ForeColor=Color.White;
+            form.Controls.AddRange(new Control[]{skip,settings,launch});
+            form.AcceptButton=primary;
+            var result=form.ShowDialog();
+            skipNext=skip.Checked;
+            return result;
+        }
+    }
 
     static bool Configure(string app, bool retry)
     {
@@ -110,12 +271,12 @@ internal static class Launcher
             form.Controls.Add(new Label {Left=28, Top=62, Width=470, Height=44,
                 ForeColor=retry ? Color.Firebrick : Color.SlateGray,
                 Text=retry ? T("未获取到模型。请检查网络、密钥或登录状态，再试一次。","No models found. Check your connection, keys or sign-in and retry.")
-                    : T("配置一家即可启动。以后可以从开始菜单添加其他服务。","Set up one provider now. Add others later from the Start menu.")});
+                    : T("点击「保存」会先检查修改过的服务。全部通过后才会保存。","Save checks each edited provider first. All must pass before changes are saved.")});
             var choice = new ComboBox {Left=28, Top=105, Width=464, DropDownStyle=ComboBoxStyle.DropDownList};
             choice.Items.AddRange(new string[]{"DeepSeek", T("豆包（火山方舟）","Doubao (Volcengine Ark)"),"Cursor Composer","Antigravity"});
             var hint = new Label {Left=28,Top=143,Width=465,Height=42,ForeColor=Color.SlateGray};
             var feedback = new Label {Left=28,Top=362,Width=465,Height=39,ForeColor=Color.Firebrick};
-            var save = new Button {Left=330,Top=403,Width=162,Height=40,Text=T("保存并启动","Save and launch"),
+            var save = new Button {Left=330,Top=403,Width=162,Height=40,Text=T("保存","Save"),
                 FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(42,82,203),ForeColor=Color.White};
             var cancel = new Button {Left=218,Top=403,Width=100,Height=40,Text=T("取消","Cancel"),DialogResult=DialogResult.Cancel};
             var edit = new LinkLabel {Left=28,Top=412,Width=170,Height=28,Text=T("高级设置 · 编辑 .env","Advanced · Edit .env")};
@@ -127,6 +288,7 @@ internal static class Launcher
             form.AcceptButton=save;
             form.CancelButton=cancel;
             var inputs = new Dictionary<string,TextBox>();
+            var initial = new Dictionary<string,string>();
             var labels = new Dictionary<string,Label>();
             foreach (string[] group in fields) for (int i=0;i<group.Length;i++) {
                 string key=group[i];
@@ -137,8 +299,19 @@ internal static class Launcher
                 foreach (Match match in Entry(key).Matches(original))
                     box.Text=match.Groups[1].Value.Trim().Trim('"','\'');
                 inputs[key]=box;
+                initial[key]=box.Text;
                 labels[key]=label;
                 form.Controls.AddRange(new Control[]{label,box});
+            }
+            var cliBox=inputs["ANTIGRAVITY_CLI"];
+            string detectedPath=CliPath(cliBox.Text);
+            bool detected=File.Exists(detectedPath);
+            if(detected){
+                cliBox.Text=initial["ANTIGRAVITY_CLI"]=detectedPath;
+                cliBox.ReadOnly=true;
+                cliBox.SelectionStart=0;
+                labels["ANTIGRAVITY_CLI"].Text=T("已检测到 agy.exe","Detected agy.exe");
+                hints[3]=T("已自动识别路径，无需输入。点击「保存」检查订阅模型。","Path detected. Click Save to check your subscription models.");
             }
             choice.SelectedIndexChanged += delegate {
                 int index=choice.SelectedIndex;
@@ -155,17 +328,24 @@ internal static class Launcher
                 foreach(string key in inputs.Keys)
                     inputs[key].Visible=labels[key].Visible=Array.IndexOf(fields[index],key)>=0;
             };
-            choice.SelectedIndex=0;
-            save.Click += delegate {
+            choice.SelectedIndex=selectedProvider;
+            save.Click += async delegate {
                 string next=original;
-                foreach (string key in fields[choice.SelectedIndex]) {
+                var changed=new List<int>();
+                for(int i=0;i<fields.Length;i++)
+                    if(Array.Exists(fields[i],k=>inputs[k].Text!=initial[k])) changed.Add(i);
+                if(changed.Count==0) changed.Add(choice.SelectedIndex);
+                foreach (int index in changed) foreach (string key in fields[index]) {
                     string value=inputs[key].Text.Trim();
                     if (key=="ANTIGRAVITY_CLI") {
                         value=value.Trim('"');
-                        if (!File.Exists(value.Length>0 ? value : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),@".gemini\bin\agy.exe"))) {
+                        if(detected)continue;
+                        if (!File.Exists(CliPath(value))) {
+                            choice.SelectedIndex=index;
                             feedback.Text=T("未找到 agy.exe，请填写完整路径。","Enter the full path to agy.exe."); return;
                         }
                     } else if (value.Length==0 || Regex.IsMatch(value,@"[\s#""'\x60]")) {
+                        choice.SelectedIndex=index;
                         feedback.Text=T("请填写有效的 ","Enter a valid ") + labels[key].Text;
                         inputs[key].Focus(); return;
                     }
@@ -173,17 +353,54 @@ internal static class Launcher
                     var pattern=Entry(key);
                     next=pattern.IsMatch(next) ? pattern.Replace(next, m=>line) : next.TrimEnd()+"\r\n"+line+"\r\n";
                 }
+                selectedProvider=choice.SelectedIndex;
+                save.Enabled=cancel.Enabled=choice.Enabled=edit.Enabled=false;
+                form.ControlBox=false;
+                foreach(var box in inputs.Values)box.ReadOnly=true;
+                feedback.ForeColor=Color.SlateGray;
+                feedback.Text=T("正在检查模型目录，尚未保存。首次安装 Cursor SDK 可能需要两分钟。","Checking models before saving. Initial Cursor setup may take two minutes.");
+                Dictionary<int,string> result;
+                try {
+                    result=await System.Threading.Tasks.Task.Run(()=>CheckModels(app,changed,next));
+                } catch(Exception) {
+                    feedback.ForeColor=Color.Firebrick;
+                    feedback.Text=T("未保存。请检查启动器运行环境。","Not saved. Check the launcher installation.");
+                    return;
+                } finally {
+                    if(!form.IsDisposed){
+                        save.Enabled=cancel.Enabled=choice.Enabled=edit.Enabled=true;
+                        form.ControlBox=true;
+                        foreach(var box in inputs.Values)box.ReadOnly=false;
+                        cliBox.ReadOnly=detected;
+                    }
+                }
+                if(form.IsDisposed)return;
+                feedback.ForeColor=Color.Firebrick;
+                string summary="";
+                foreach(int i in changed){
+                    if(!Char.IsDigit(result[i][0])){
+                        choice.SelectedIndex=i;
+                        feedback.Text=T("未保存 · ","Not saved · ")+names[i]+"  "+result[i];
+                        return;
+                    }
+                    summary+=names[i]+"   "+result[i]+Environment.NewLine;
+                }
                 string temp=path+"."+Guid.NewGuid().ToString("N");
                 try {
                     if (File.Exists(path) && File.ReadAllText(path)!=original) {
                         feedback.Text=T("配置已被其他程序更新，请重新打开设置。","Settings changed. Reopen this window."); return;
                     }
-                    File.WriteAllText(temp,next,new UTF8Encoding(false));
-                    if (File.Exists(path)) File.Replace(temp,path,null); else File.Move(temp,path);
-                    form.DialogResult=DialogResult.OK;
+                    if(next!=original || !File.Exists(path)) {
+                        File.WriteAllText(temp,next,new UTF8Encoding(false));
+                        if (File.Exists(path)) File.Replace(temp,path,null); else File.Move(temp,path);
+                    }
                 } catch (IOException) {
                     feedback.Text=T("保存失败，请检查文件是否被占用。","Could not save. Check whether .env is busy.");
+                    return;
                 } finally { if (File.Exists(temp)) File.Delete(temp); }
+                foreach(int i in changed)checks[i]=result[i];
+                MessageBox.Show(form,summary.TrimEnd(),T("已保存 · 模型目录检查","Saved · Model discovery"),MessageBoxButtons.OK,MessageBoxIcon.Information);
+                form.DialogResult=DialogResult.OK;
             };
             return form.ShowDialog()==DialogResult.OK;
         }

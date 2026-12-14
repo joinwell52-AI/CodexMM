@@ -29,8 +29,10 @@ export function configuredProviders(values) {
     : values.ARK_API_KEY?.trim() && accessKeyId?.trim() && secretKey?.trim());
 }
 
-export async function loadProviders(desktop = false) {
-  const values = {...parseEnv(await readFile(new URL('./.env.example',import.meta.url),'utf8')), ...await readProviderSettings()};
+export async function loadProviders(desktop = false, candidate) {
+  const values = {...parseEnv(await readFile(new URL('./.env.example',import.meta.url),'utf8')), ...(candidate ?? await readProviderSettings())};
+  if (desktop && [values.ARK_API_KEY,values.ARK_ACCESS_KEY_ID,values.ARK_SECRET_ACCESS_KEY].some(v=>v?.trim()) &&
+      !configuredProviders(values).some(p=>p.prefix==='ARK')) console.warn('ARK configuration incomplete');
   return (desktop ? configuredProviders(values) : specifications).flatMap(spec => {
     try {
     const apiKey = values[`${spec.prefix}_API_KEY`];
@@ -72,7 +74,7 @@ export async function loadDesktopProviders() {
   return [deepseek,{...ark,label:defaultEntry?.label ?? `豆包 (${ark.model})`,image:defaultEntry?.image === true},...listed];
 }
 
-async function discoverModels(provider) {
+export async function discoverModels(provider) {
   const url = new URL(provider.url);
   url.pathname = url.pathname.replace(/\/responses$/, '/models');
   const response = await fetch(url, {

@@ -3,7 +3,8 @@ CodexMM Launcher for Windows
 1. Install the official Codex desktop app, then run CodexMM-Launcher-Setup.exe.
    The default location is %LOCALAPPDATA%\Programs\CodexMM Launcher.
 
-2. Choose one provider on first launch and click Save and launch.
+2. Select Model settings, enter your credentials and click Save.
+   Click Open Codex on the welcome screen when ready.
    To add providers, use Start > CodexMM > Model settings. Advanced .env fields:
    DEEPSEEK_API_KEY
    ARK_API_KEY
