@@ -1,0 +1,94 @@
+name: Three desktop packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, cross-platform]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test chat.test.mjs
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install Pillow
+          curl.exe -fsSL --retry 3 https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe -o inno.exe
+          if ((Get-FileHash inno.exe).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') { throw 'Inno checksum' }
+          $compiler = "$env:RUNNER_TEMP\compiler"
+          $p = Start-Process .\inno.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$compiler`"" -WindowStyle Hidden -PassThru -Wait
+          if ($p.ExitCode) { throw 'Inno installation failed' }
+          curl.exe -fsSL --retry 3 https://raw.githubusercontent.com/jrsoftware/issrc/is-6_7_4/Files/Languages/Unofficial/ChineseSimplified.isl -o zh.isl
+          curl.exe -fsSL --retry 3 https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip -o node.zip
+          python package-windows.py node.zip --iscc "$compiler\ISCC.exe" --zh-cn "$PWD\zh.isl"
+          if ($LASTEXITCODE) { throw 'Packaging failed' }
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /main:CleanupTest /codepage:65001 /reference:System.Management.dll /out:test.exe installer\cleanup.cs installer\cleanup.test.cs
+          if ($LASTEXITCODE) { throw 'Test compile failed' }
+          .\test.exe --test
+          if ($LASTEXITCODE) { throw 'Cleanup tests failed' }
+          $p = Start-Process .\dist\CodexMM-Launcher-Setup.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode) { throw 'Installation failed' }
+          $app = "$env:LOCALAPPDATA\Programs\CodexMM Launcher"
+          if (!(Test-Path "$app\platform.mjs")) { throw 'Missing platform module' }
+          '' | & "$app\runtime\node.exe" "$app\codex-windows.mjs" --check 0
+          if ($LASTEXITCODE) { throw 'Launcher check failed' }
+          $p = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode) { throw 'Uninstall failed' }
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y rpm zenity xdg-utils
+      - if: runner.os != 'Windows'
+        run: python3 installer/package-unix.py
+      - if: runner.os == 'macOS'
+        run: |
+          hdiutil attach dist/*.dmg -readonly -nobrowse -mountpoint "$RUNNER_TEMP/volume"
+          ditto "$RUNNER_TEMP/volume/CodexMM.app" /Applications/CodexMM.app
+          hdiutil detach "$RUNNER_TEMP/volume"
+          codesign --verify --strict /Applications/CodexMM.app
+          bash installer/test-unix.sh /Applications/CodexMM.app/Contents/MacOS/CodexMM
+      - if: runner.os == 'Linux'
+        run: |
+          sudo dpkg -i dist/*.deb
+          bash installer/test-unix.sh /opt/codexmm/codexmm
+          sudo dpkg -r codexmm
+          sudo rpm -i --nodeps dist/*.rpm
+          bash installer/test-unix.sh /opt/codexmm/codexmm
+          sudo rpm -e codexmm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ runner.os }}
+          path: dist/CodexMM-*
+          if-no-files-found: error
+          compression-level: 0
+  release:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          test "$(find . -type f | wc -l)" -eq 5
+          gh release create "$GITHUB_REF_NAME" CodexMM-* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes

@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+umask 077
+cd "$(dirname "$0")"
+if [ "$(uname)" = Darwin ]; then
+  cd ../Resources
+  export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+  lang=$(defaults read -g AppleLocale 2>/dev/null || echo en)
+  mac=1
+else
+  lang=$LANG
+  mac=0
+fi
+run() { ./runtime/node ./codex-windows.mjs "$@"; }
+case "${1:-}" in
+  --init|--check) run "$@"; exit $? ;;
+esac
+cfg=$(run --init)
+dir=$(dirname "$cfg")
+case "$lang" in
+  zh*) msg="在独立的 Codex 窗口使用 DeepSeek、豆包、Cursor 或已登录的 Antigravity。首次使用请配置 .env，保存后重新打开。"; edit="配置"; start="启动"; stop="取消"; failed="启动失败，请检查官方桌面版和模型配置。日志位于" ;;
+  *) msg="Use DeepSeek, Doubao, Cursor or a signed-in Antigravity account in a separate Codex window. Configure .env on first use, save it and reopen CodexMM."; edit="Configure"; start="Start"; stop="Cancel"; failed="Check the official desktop installation and provider settings. Log:" ;;
+esac
+if [ "$mac" = 1 ]; then
+  choice=$(osascript -e "button returned of (display dialog \"$msg\" with title \"CodexMM\" buttons {\"$stop\",\"$edit\",\"$start\"} default button 3 cancel button 1)") || exit 0
+else
+  choice=$(zenity --question --title=CodexMM --text="$msg" --ok-label="$start" --cancel-label="$stop" --extra-button="$edit") || [ "$choice" = "$edit" ] || exit 0
+fi
+if [ "$choice" = "$edit" ]; then
+  if [ "$mac" = 1 ]; then exec open -e "$cfg"; else exec xdg-open "$cfg"; fi
+fi
+rc=0
+run >"$dir/launcher.log" 2>&1 || rc=$?
+if [ "$rc" = 42 ]; then
+  if [ "$mac" = 1 ]; then exec open -e "$cfg"; else exec xdg-open "$cfg"; fi
+elif [ "$rc" != 0 ]; then
+  if [ "$mac" = 1 ]; then
+    osascript -e 'on run argv' -e 'display alert "CodexMM" message (item 1 of argv)' -e 'end run' "$failed $dir/launcher.log"
+  else
+    zenity --error --no-markup --title=CodexMM --text="$failed $dir/launcher.log"
+  fi
+fi
+exit "$rc"

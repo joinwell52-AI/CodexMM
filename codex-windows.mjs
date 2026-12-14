@@ -1,6 +1,6 @@
 import {execFile, spawn} from 'node:child_process';
 import {constants} from 'node:fs';
-import {access, copyFile, readFile, stat} from 'node:fs/promises';
+import {access, copyFile, readFile, stat, mkdir, chmod, realpath} from 'node:fs/promises';
 import {once} from 'node:events';
 import {createServer} from 'node:net';
 import {join} from 'node:path';
@@ -8,16 +8,15 @@ import {fileURLToPath} from 'node:url';
 import {parseEnv, promisify} from 'node:util';
 import {configuredProviders, loadProviders, discoverModels} from './real-responses.mjs';
 import {loadAgentProviders} from './agent-providers.mjs';
-import {homedir} from 'node:os';
+import {windows, mac, profile, envFile, state, agentPath, unixDesktop} from './platform.mjs';
 
 const directory = import.meta.dirname;
-const profile = join(directory, '.picker-profile');
-const envFile = join(directory, '.env');
 const exec = promisify(execFile);
 const language = process.env.CODEXMM_LANG ?? Intl.DateTimeFormat().resolvedOptions().locale;
 const localized = (en, zh) => /^zh\b/i.test(language) ? zh : en;
 
 async function findDesktop() {
+  if (!windows) return unixDesktop(parseEnv(await readFile(envFile,'utf8')).CODEXMM_DESKTOP);
   const powershell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const command = `
     $ErrorActionPreference = 'Stop'
@@ -44,7 +43,7 @@ async function pickerHealth(port) {
 }
 
 function isOurProfile(health) {
-  return typeof health?.profile === 'string' && health.profile.toLowerCase() === profile.toLowerCase();
+  return windows ? typeof health?.profile === 'string' && health.profile.toLowerCase() === profile.toLowerCase() : health?.profile === profile;
 }
 
 async function savedPort() {
@@ -73,7 +72,7 @@ async function portAvailable(port) {
 
 async function prepareCursorSdk(candidate) {
   const settings = candidate ?? parseEnv((await readFile(envFile, 'utf8')).replace(/^\uFEFF/, ''));
-  if (!(settings.CURSOR_API_KEY || process.env.CURSOR_API_KEY)?.trim()) return;
+  if (!(settings.CURSOR_API_KEY || process.env.CURSOR_API_KEY || settings.CURSOR_KEY_FILE || process.env.CURSOR_KEY_FILE)?.trim()) return;
 
   const npmCli = join(directory, 'runtime', 'node_modules', 'npm', 'bin', 'npm-cli.js');
   try {
@@ -85,8 +84,11 @@ async function prepareCursorSdk(candidate) {
   }
 
   try {
-    await access(join(directory, 'node_modules', '@cursor', 'sdk', 'package.json'));
-    await access(join(directory, 'node_modules', '@cursor', 'sdk-win32-x64', 'package.json'));
+    const sdk = join(state,'node_modules','@cursor');
+    await access(join(sdk, 'sdk', 'package.json'));
+    await access(join(sdk, 'sdk-'+process.platform+'-'+process.arch, 'package.json'));
+    if (!windows && (await readFile(join(state,'package-lock.json'),'utf8')) !==
+      (await readFile(join(directory,'package-lock.json'),'utf8'))) throw Object.assign(Error(),{code:'ENOENT'});
     return;
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
@@ -94,9 +96,11 @@ async function prepareCursorSdk(candidate) {
 
   console.log(localized('Installing the Cursor SDK from npm on first use.', '首次使用 Cursor，正在从 npm 安装配套 SDK。'));
   try {
+    if (!windows) for (const name of ['package.json','package-lock.json'])
+      await copyFile(join(directory,name),join(state,name));
     await exec(process.execPath, [npmCli, 'ci', '--ignore-scripts', '--no-audit', '--no-fund',
-      '--registry=https://registry.npmjs.org', '--cache', join(directory, '.npm-cache')], {
-      cwd:directory, windowsHide:true, timeout:120000,
+      '--registry=https://registry.npmjs.org', '--cache', join(state, '.npm-cache')], {
+      cwd:state, windowsHide:true, timeout:120000,
     });
   } catch {
     console.warn(localized('The Cursor SDK could not be installed. Check your npm connection and restart to retry.', 'Cursor SDK 安装失败，请检查 npm 网络连接。下次启动时会重试。'));
@@ -137,12 +141,24 @@ async function run(command, args) {
   process.exitCode = code ?? 1;
 }
 
-async function start() {
+async function initialize() {
+  if (!windows) {
+    process.umask(0o077);
+    await mkdir(state,{recursive:true,mode:0o700});
+    if (await realpath(state) !== state) throw Error('Redirected configuration directory');
+  }
   try {
     await copyFile(join(directory, '.env.example'), envFile, constants.COPYFILE_EXCL);
   } catch (error) {
     if (error.code !== 'EEXIST') throw error;
   }
+  if (!windows) {
+    if (await realpath(envFile) !== envFile) throw Error('Redirected .env');
+    await chmod(envFile,0o600);
+  }
+}
+
+async function start() {
   const explicitPort = process.env.CODEX_PICKER_PORT;
   let port = Number(explicitPort ?? await savedPort() ?? '50529');
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -160,7 +176,7 @@ async function start() {
   }
   else {
     const settings = parseEnv((await readFile(envFile,'utf8')).replace(/^\uFEFF/,''));
-    const cli = settings.ANTIGRAVITY_CLI || process.env.ANTIGRAVITY_CLI || join(homedir(),'.gemini','bin','agy.exe');
+    const cli = await agentPath(settings.ANTIGRAVITY_CLI || process.env.ANTIGRAVITY_CLI);
     if (!configuredProviders(settings).length && !(settings.CURSOR_API_KEY || process.env.CURSOR_API_KEY)?.trim()
         && !process.env.CURSOR_KEY_FILE && !settings.CURSOR_KEY_FILE &&
         !await access(cli).then(()=>true,()=>false) &&
@@ -184,11 +200,13 @@ async function start() {
 }
 
 try {
-  if (process.platform !== 'win32' || Number(process.versions.node.split('.')[0]) < 24) {
-    throw Error(localized('CodexMM requires Windows and Node.js 24 or newer.', 'CodexMM 需要 Windows 和 Node.js 24 或更高版本。'));
+  if ((!windows && !mac && process.platform !== 'linux') || Number(process.versions.node.split('.')[0]) < 24) {
+    throw Error('CodexMM requires Node.js 24+ on Windows, Linux or macOS.');
   }
   const args = process.argv.slice(2);
-  if (args.length === 0) await start();
+  if (args.length === 0 || !windows) await initialize();
+  if (!windows && args[0] === '--init') console.log(envFile);
+  else if (args.length === 0) await start();
   else if (args.length === 2 && args[0] === '--check' && /^[0-3](,[0-3]){0,3}$/.test(args[1]))
     await checkProviders([...new Set(args[1].split(',').map(Number))]);
   else throw Error(localized('Use the CodexMM shortcut or run Start-CodexMM.cmd.', '请从 CodexMM 快捷方式启动，或运行 Start-CodexMM.cmd。'));

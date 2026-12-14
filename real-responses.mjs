@@ -2,6 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {parseEnv} from 'node:util';
 import {pathToFileURL} from 'node:url';
 import {listActivatedArkModels} from './ark-activations.mjs';
+import {envFile} from './platform.mjs';
 
 const specifications = [
   {provider:'DeepSeek', prefix:'DEEPSEEK', host:'api.deepseek.com', basePath:'', alias:'lab-real/deepseek'},
@@ -9,7 +10,7 @@ const specifications = [
 ];
 
 async function readProviderSettings() {
-  const source = await readFile(new URL('./.env', import.meta.url), 'utf8');
+  const source = await readFile(envFile, 'utf8');
   const entries = source.replace(/^\uFEFF/, '').split(/\r?\n/).filter(line =>
     /^\s*(?:export\s+)?(?:(?:DEEPSEEK|ARK)_(?:API_KEY|BASE_URL|MODEL_ID)|(?:ARK_)?(?:ACCESS_KEY_ID|SECRET_ACCESS_KEY))\s*=/.test(line));
   return parseEnv(entries.join('\n'));

@@ -20,6 +20,7 @@ PACKAGE_FILES = (
     'Start-CodexMM.cmd',
     'Quick-Start.en.txt',
     'codex-windows.mjs',
+    'platform.mjs',
     'codex-responses.mjs',
     'desktop-live.mjs',
     'agent-providers.mjs',

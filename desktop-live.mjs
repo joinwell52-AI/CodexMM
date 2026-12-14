@@ -7,21 +7,20 @@ import {basename, dirname, join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {promisify} from 'node:util';
 import {setTimeout as delay} from 'node:timers/promises';
-import {fileURLToPath} from 'node:url';
 import {parseEnv} from 'node:util';
 import {discoverDesktopProviders, loadDesktopProviders, upstreamRequest, summarize, reasoningCatalog, chatOptions} from './real-responses.mjs';
 import {prepareCodexRequest, relayCodexStream} from './codex-responses.mjs';
 import {AgentRouteError, agentPrompt, loadAgentProviders, readAgentToolRequests, sendAgentResponse} from './agent-providers.mjs';
 
 const desktop = process.argv[2];
-if (!desktop || !/[\\/]ChatGPT\.exe$/i.test(desktop)) throw Error('Pass the installed ChatGPT.exe path');
+import {windows, envFile, profile as workspaceProfile, unixSession} from './platform.mjs';
+if (!desktop || (windows ? !/[\\/]ChatGPT\.exe$/i.test(desktop) : !desktop.startsWith('/'))) throw Error('Pass the installed desktop executable path');
 const cli = join(dirname(desktop),'resources','codex.exe');
 const persistent = process.argv.includes('--workspace-profile');
 const attach = process.argv.includes('--attach');
 const providers = persistent ? (attach ? [] : await discoverDesktopProviders()) : await loadDesktopProviders();
 const previousProfile = process.argv[3] && !process.argv[3].startsWith('--') ? await realpath(process.argv[3]) : undefined;
 if (persistent && previousProfile) throw Error('Choose a workspace profile or an explicit lab path');
-const workspaceProfile = fileURLToPath(new URL('./.picker-profile',import.meta.url));
 if (persistent) {
   await mkdir(workspaceProfile,{recursive:true});
   if ((await realpath(workspaceProfile)).toLowerCase() !== workspaceProfile.toLowerCase()) {
@@ -65,7 +64,7 @@ if (!Number.isInteger(requestedPort) || requestedPort < 0 || requestedPort > 655
 if (previousProfile && (dirname(previousProfile).toLowerCase() !== (await realpath(tmpdir())).toLowerCase() ||
     !basename(previousProfile).startsWith('picker-desktop-live-'))) throw Error('Expected an isolated test directory');
 if (gpt) {
-  const source = await readFile(new URL('./.env',import.meta.url),'utf8');
+  const source = await readFile(envFile,'utf8');
   const values = parseEnv(source.replace(/^\uFEFF/,'').split(/\r?\n/).filter(line =>
     /^\s*(?:export\s+)?OPENAI_API_KEY\s*=/.test(line)).join('\n'));
   const apiKey = values.OPENAI_API_KEY ?? process.env.OPENAI_API_KEY;
@@ -90,7 +89,8 @@ const env = {PATH:process.env.PATH, SYSTEMROOT:process.env.SystemRoot,
   HTTP_PROXY:'http://127.0.0.1:1', HTTPS_PROXY:'http://127.0.0.1:1', NO_PROXY:'127.0.0.1,localhost'};
 const exec = promisify(execFile);
 const bundled = persistent ? {models:[]} : JSON.parse((await exec(cli,['debug','models','--bundled'],{env,cwd,maxBuffer:30e6})).stdout);
-const settings = persistent ? parseEnv(await readFile(new URL('./.env',import.meta.url),'utf8')) : {};
+if (!windows) Object.assign(env, unixSession(), {XDG_CONFIG_HOME:join(root,'config'), XDG_CACHE_HOME:join(root,'cache'), XDG_DATA_HOME:join(root,'data')});
+const settings = persistent ? parseEnv(await readFile(envFile,'utf8')) : {};
 function positiveSetting(key, fallback) {
   const value = Number(settings[key]?.trim() || fallback);
   if (!Number.isSafeInteger(value) || value <= 0 || value > 2147483647) throw Error('Invalid .env setting ' + key);
@@ -360,7 +360,7 @@ if (hasConfig && !attach) {
   persistent ? 'sandbox_mode = "workspace-write"' : 'sandbox_mode = "read-only"',
   'check_for_update_on_startup = false',
   'cli_auth_credentials_store = "file"',
-  ...(persistent ? ['[windows]','sandbox = "unelevated"'] : []),
+  ...(persistent && windows ? ['[windows]','sandbox = "unelevated"'] : []),
   '[analytics]','enabled = false','[feedback]','enabled = false',
   '[model_providers.pickerdesk]','name = "Picker Lab - local route"',
   routeLine,
@@ -405,7 +405,7 @@ if (gatewayOnly) {
     server.close();
     console.log(JSON.stringify({launchError:error.code,desktop,cwd}));
     const zh = /^zh\b/i.test(process.env.CODEXMM_LANG ?? Intl.DateTimeFormat().resolvedOptions().locale);
-    const denied = ['EPERM','EACCES'].includes(error.code);
+    const denied = windows && ['EPERM','EACCES'].includes(error.code);
     const message = denied
       ? (zh ? 'Windows 拒绝启动 Codex。请用当前 Windows 账号从开始菜单打开官方 Codex，确认能正常启动后再重试。'
             : 'Windows denied access to Codex. Open the official Codex app from Start with this Windows account, then retry.')
@@ -413,7 +413,11 @@ if (gatewayOnly) {
     console.error(message + ' (' + (error.code ?? 'spawn') + ')');
     process.exit(1);
   }
-  app.on('exit',(code,signal) => { console.log(JSON.stringify({desktopExit:code,signal})); server.close(); });
+  app.on('exit',(code,signal) => {
+    console.log(JSON.stringify({desktopExit:code,signal}));
+    if (!windows && (signal || code)) process.exitCode = code || 1;
+    server.close();
+  });
   console.log(JSON.stringify({desktopPid:app.pid,root,codexHome,userData,port,models:models.length,thread}));
   await delay(3000);
   console.log(JSON.stringify({electronProfileCreated:(await readdir(userData)).length>0,codexHomeFiles:await readdir(codexHome)}));

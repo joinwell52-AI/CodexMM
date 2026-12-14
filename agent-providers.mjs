@@ -1,7 +1,8 @@
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {access, mkdir, readFile} from 'node:fs/promises';
-import {homedir} from 'node:os';
+import {agentPath, envFile, state, windows} from './platform.mjs';
+import {createRequire} from 'node:module';
 import {join, resolve} from 'node:path';
 import {createInterface} from 'node:readline';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -25,7 +26,7 @@ async function readOptional(path) {
 }
 
 export async function loadAgentProviders(profile, only, candidate) {
-  const settings = candidate ?? parseEnv(await readOptional(new URL('./.env', import.meta.url)));
+  const settings = candidate ?? parseEnv(await readOptional(envFile));
   const env = {...parseEnv(await readOptional(join(profile, 'agent-providers.env'))),
     ...settings, ...process.env};
   for (const key of ['CURSOR_API_KEY','ANTIGRAVITY_CLI']) {
@@ -36,7 +37,7 @@ export async function loadAgentProviders(profile, only, candidate) {
     const source = await readOptional(resolve(env.CURSOR_KEY_FILE));
     cursorKey = parseEnv(source.split(/\r?\n/).filter(line => /^\s*(?:export\s+)?CURSOR_API_KEY\s*=/.test(line)).join('\n')).CURSOR_API_KEY;
   }
-  const cli = resolve(env.ANTIGRAVITY_CLI || join(homedir(), '.gemini', 'bin', 'agy.exe'));
+  const cli = resolve(await agentPath(env.ANTIGRAVITY_CLI));
   const installed = only !== 'Cursor' && await access(cli).then(() => true, error => {
     if (error.code === 'ENOENT') return false;
     throw error;
@@ -50,7 +51,8 @@ export async function loadAgentProviders(profile, only, candidate) {
 
 async function discoverCursor(profile, cursorKey) {
   try {
-    const sdk = await import('@cursor/sdk');
+    const sdk = windows ? await import('@cursor/sdk') :
+      createRequire(join(state,'package.json'))('@cursor/sdk');
     const models = await Promise.race([sdk.Cursor.models.list({apiKey:cursorKey}), delay(12000, null, {ref:false})]);
     if (!models) throw Error('Cursor catalog timed out');
     const composer = models.filter(({id}) => /^composer[-.\w]*$/i.test(id));
