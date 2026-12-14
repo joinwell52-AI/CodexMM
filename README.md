@@ -2,20 +2,38 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.2.8
+# CodexMM Launcher v0.3.0
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
 
-## What's new in v0.2.8 · December 14, 2026
+## One release for three platforms
 
-**[Windows x64 installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe)** · **[Standalone cleanup tool](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe)** · [Release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.8)
+Install the official desktop app first. CodexMM includes neither the official app nor account credentials.
+
+| Platform | Download | Installation |
+| --- | --- | --- |
+| Windows x64 | [Setup](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Cleanup](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe) | Run Setup and double-click CodexMM. |
+| macOS Apple silicon (preview) | [DMG](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-macOS-arm64.dmg) | Drag CodexMM to Applications. The app is ad-hoc signed and has no Apple notarization. Gatekeeper may block it. |
+| Ubuntu / Debian x64 (preview) | [DEB](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Linux-amd64.deb) | Run `sudo apt install ./CodexMM-Linux-amd64.deb` in Downloads. |
+| Fedora x64 (preview) | [RPM](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Linux-x86_64.rpm) | Run `sudo dnf install ./CodexMM-Linux-x86_64.rpm` in Downloads. |
+
+**macOS and Linux** — Open CodexMM from Applications, choose Configure, edit one provider in the text editor, save, reopen and choose Start. Discovery runs at startup. The graphical key form and pre-save validation below are Windows features. Live chats, the native picker, Queue and MCP still need signed-in verification on the preview platforms.
+
+- Set `DEEPSEEK_API_KEY` for DeepSeek, or `ARK_API_KEY`, `ARK_ACCESS_KEY_ID` and `ARK_SECRET_ACCESS_KEY` for Doubao.
+- Set `CURSOR_API_KEY` for Cursor. First use downloads its SDK. Sign in to the local Antigravity CLI and optionally specify the absolute path to `agy` in `ANTIGRAVITY_CLI`.
+- Find `.env`, `.picker-profile` and `launcher.log` in `~/Library/Application Support/CodexMM` on macOS or `~/.local/share/codexmm` on Linux. Keep the plaintext keys private. If detection fails, set `CODEXMM_DESKTOP` to the absolute path of the official executable.
+- To uninstall, move the Mac app to Trash or run `sudo apt remove codexmm` or `sudo dnf remove codexmm`. Personal data stays in the directory above.
+
+[Read the v0.3.0 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.0)
+
+## Windows installation and cleanup
 
 - **Fixed incomplete personal data removal.** If you choose to erase personal data, the uninstaller removes and verifies `.env` and `.picker-profile` separately, including paths longer than 260 characters. If a file is locked, close the app using it and click Retry. Silent uninstall keeps personal data.
 - **CodexMM-Launcher-Setup.exe** installs or upgrades CodexMM. The uninstaller checks for running processes associated with this installation and asks before forcing them to close.
 - **CodexMM-Cleanup.exe** runs independently after a previous uninstall. Save it outside the old installation folder, run it and select the leftover CodexMM folder. If the app is still installed, uninstall it in Windows first.
 - **Choose No at the personal data prompt** to keep API keys, settings and chat history. Choosing Yes permanently deletes them.
 
-## Startup and settings
+## Windows startup and settings
 
 - **Welcome screen.** Review all four providers and open their settings directly. The detected Antigravity CLI path is shown automatically.
 - **Save checks your changes first.** CodexMM queries each edited provider’s model catalog. If any check fails, the previous configuration stays intact. A successful check confirms catalog access only. It does not send a chat message or verify inference quota.
@@ -89,6 +107,10 @@ The default installation path is `%LOCALAPPDATA%\Programs\CodexMM Launcher`. You
 [Weixin Bridge](https://github.com/joinwell52-AI/weixin-bridge) is a separate project. To continue a chat from Weixin, follow its setup instructions to connect the intended CodexMM chat, then choose a model in that chat.
 
 ## Build from source
+
+On Apple silicon or Linux x64, run `python3 installer/package-unix.py` on the target system. Use the macOS command-line tools or the Linux `rpm` and `dpkg` build tools. The script checks the bundled Node.js archive and writes the packages to `dist/`.
+
+The [release workflow](.github/workflows/packages.yml) builds all three platforms for each version tag. It creates a GitHub release draft only after all installation checks pass and all five downloads are present.
 
 On Windows, install Python 3.9 or newer, Pillow, and Inno Setup 6.7. Download the official `node-v24.24.0-win-x64.zip` archive. The build checks the Node.js archive SHA-256. Provide the paths to `ISCC.exe` and `ChineseSimplified.isl` from Inno Setup.
 

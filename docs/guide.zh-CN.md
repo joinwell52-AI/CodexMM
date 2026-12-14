@@ -2,20 +2,38 @@
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.2.8
+# Codex多模型启动器 v0.3.0
 
-**CodexMM Launcher** 是适用于 Windows 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
+**CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
 
-## v0.2.8 更新内容 · 2026 年 12 月 14 日
+## 三个平台，一个版本号
 
-**[Windows x64 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe)** · **[独立清理工具](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe)** · [查看发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.8)
+先安装官方桌面应用，再选择与电脑匹配的 CodexMM 安装包。启动器不包含官方应用或任何账号凭据。
+
+| 系统 | 下载 | 安装 |
+| --- | --- | --- |
+| Windows x64 | [安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [独立清理工具](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe) | 运行安装包，双击桌面上的 CodexMM。 |
+| macOS · Apple 芯片（预览） | [DMG](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-macOS-arm64.dmg) | 打开磁盘映像，将 CodexMM 拖到「应用程序」。仅有本地签名，未经 Apple 公证，系统可能阻止打开。 |
+| Ubuntu / Debian x64（预览） | [DEB](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Linux-amd64.deb) | 在下载目录运行 `sudo apt install ./CodexMM-Linux-amd64.deb`。 |
+| Fedora x64（预览） | [RPM](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Linux-x86_64.rpm) | 在下载目录运行 `sudo dnf install ./CodexMM-Linux-x86_64.rpm`。 |
+
+**macOS 和 Linux 首次使用**，从应用程序菜单打开 CodexMM，选「配置」，在文本编辑器中填写下列任意一路，保存后重新打开，选「启动」。启动时会查询模型目录。预览版没有 Windows 的图形化密钥录入和保存前校验。原生下拉框、真实聊天、Queue 和 MCP 仍需在新平台登录后验证。
+
+- DeepSeek 填 `DEEPSEEK_API_KEY`。豆包填 `ARK_API_KEY`、`ARK_ACCESS_KEY_ID` 和 `ARK_SECRET_ACCESS_KEY`。
+- Cursor 填 `CURSOR_API_KEY`，首次使用联网安装配套 SDK。Antigravity 使用本机已登录的 `agy`，未检测到时可填 `ANTIGRAVITY_CLI` 的绝对路径。
+- macOS 数据目录是 `~/Library/Application Support/CodexMM`，Linux 是 `~/.local/share/codexmm`。其中的 `.env` 含明文密钥，请勿分享。找不到官方应用时，在其中设置 `CODEXMM_DESKTOP` 为可执行文件绝对路径。日志位于同目录的 `launcher.log`。
+- 卸载时将 Mac 应用移到废纸篓，或运行 `sudo apt remove codexmm` / `sudo dnf remove codexmm`。这会保留个人数据。
+
+[查看 v0.3.0 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.0)
+
+## Windows 安装和卸载
 
 - **修复彻底卸载残留。** 选择删除个人数据后，卸载程序会分别清除并核对 `.env` 和 `.picker-profile`，支持超过 260 个字符的深层路径。如果有文件被占用，关闭占用它的程序后点击「重试」。静默卸载仍保留个人数据。
 - **CodexMM-Launcher-Setup.exe** 用于安装或升级。卸载时会检查本安装目录的进程，先请求正常退出，强制结束前会再次确认。
 - **CodexMM-Cleanup.exe** 用于旧版卸载后的残留清理。把工具下载到原安装目录以外，运行后选择残留的 CodexMM 文件夹，无需重装。如果仍在 Windows「已安装的应用」中，请先正常卸载。
 - **询问是否永久删除个人数据时，选「否」保留密钥、配置和聊天记录。** 选「是」将永久删除这些数据。
 
-## 启动与配置
+## Windows 启动与配置
 
 - **新增启动说明页。** 四路服务分别显示配置状态，可直接进入各自的设置。自动检测到 Antigravity CLI 时会显示路径，无需重复输入。
 - **先检查，再保存。** 可连续填写多家服务。点击「保存」会查询每家修改过的服务的模型目录，全部通过才更新配置。失败时保留原配置。检查不会发送聊天消息，也不能确认剩余额度或实际推理权限。
@@ -89,6 +107,10 @@ DeepSeek 和豆包新聊天默认使用最高思考档，面板的 `xhigh` 对�
 [微信桥](https://github.com/joinwell52-AI/weixin-bridge) 是独立项目。需要从微信接续聊天时，按微信桥的说明将它连接到 CodexMM 窗口里的目标聊天，再在该聊天中选择模型。[详细使用说明](../多模型Codex使用说明.md)
 
 ## 从源码构建
+
+在 Apple 芯片的 Mac 或 Linux x64 目标机运行 `python3 installer/package-unix.py`。macOS 需要命令行开发工具，Linux 需要 `rpm` 和 `dpkg` 打包工具。脚本会校验 Node.js 压缩包，并把成品放在 `dist/`。
+
+[发布流程](../.github/workflows/packages.yml) 会在推送版本标签时同时构建三个平台。全部安装检查通过且五个下载文件齐全后，才会生成 GitHub 发布草稿。
 
 在 Windows 上准备 Python 3.9 或更新版本、Pillow、Inno Setup 6.7，以及官方 Node.js `node-v24.24.0-win-x64.zip`。编译脚本校验 Node.js ZIP 的 SHA-256。Inno Setup 需要 `ISCC.exe` 和 `ChineseSimplified.isl`。
 
