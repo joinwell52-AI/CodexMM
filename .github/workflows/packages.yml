@@ -71,14 +71,15 @@ jobs:
         run: |
           sudo dpkg -i dist/*.deb
           bash installer/test-unix.sh /opt/codexmm/codexmm
-          sudo dpkg -r codexmm
           docker run --rm -v "$PWD:/repo:ro" fedora:44 bash -ec '
             dnf install -y --setopt=install_weak_deps=False /repo/dist/*.rpm
             bash /repo/installer/test-unix.sh /opt/codexmm/codexmm
             rpm -e codexmm'
-      - if: runner.os != 'Windows' && github.ref == 'refs/heads/cross-platform'
+      - if: runner.os != 'Windows'
         name: Check official desktop discovery on clean runner
         run: bash installer/check-desktop.sh
+      - if: runner.os == 'Linux'
+        run: sudo dpkg -r codexmm
       - uses: actions/upload-artifact@v4
         with:
           name: packages-${{ runner.os }}
