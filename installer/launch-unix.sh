@@ -8,7 +8,7 @@ if [ "$(uname)" = Darwin ]; then
   lang=$(defaults read -g AppleLocale 2>/dev/null || echo en)
   mac=1
 else
-  lang=$LANG
+  lang=${LANG:-en}
   mac=0
 fi
 run() { ./runtime/node ./codex-windows.mjs "$@"; }

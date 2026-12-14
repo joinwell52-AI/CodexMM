@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-export HOME="$(mktemp -d)/Test User"
+export HOME="$(cd "$(mktemp -d)" && pwd -P)/Test User"
 mkdir "$HOME"
 cfg=$("$1" --init)
 test -f "$cfg"

@@ -1,5 +1,5 @@
 """Build on native runners. Only allowlisted resources enter the package."""
-import hashlib, os, platform, plistlib, re, shutil, subprocess, tempfile, urllib.request
+import hashlib, os, platform, plistlib, re, shutil, subprocess, tempfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]

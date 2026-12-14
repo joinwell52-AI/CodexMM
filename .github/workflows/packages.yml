@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-24.04, macos-15]
+        os: [windows-2022, ubuntu-24.04, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -22,6 +22,12 @@ jobs:
         with:
           node-version: '24'
       - run: node --test chat.test.mjs
+      - if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version=$(grep '^AppVersion=' installer/codex-multimodel.iss | cut -d= -f2 | tr -d '\r')
+          test "v$version" = "$GITHUB_REF_NAME"
+          grep -F "AssemblyFileVersion(\"$version.0\")" installer/cleanup.cs
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -66,9 +72,13 @@ jobs:
           sudo dpkg -i dist/*.deb
           bash installer/test-unix.sh /opt/codexmm/codexmm
           sudo dpkg -r codexmm
-          sudo rpm -i --nodeps dist/*.rpm
-          bash installer/test-unix.sh /opt/codexmm/codexmm
-          sudo rpm -e codexmm
+          docker run --rm -v "$PWD:/repo:ro" fedora:44 bash -ec '
+            dnf install -y --setopt=install_weak_deps=False /repo/dist/*.rpm
+            bash /repo/installer/test-unix.sh /opt/codexmm/codexmm
+            rpm -e codexmm'
+      - if: runner.os != 'Windows' && github.ref == 'refs/heads/cross-platform'
+        name: Check official desktop discovery on clean runner
+        run: bash installer/check-desktop.sh
       - uses: actions/upload-artifact@v4
         with:
           name: packages-${{ runner.os }}
@@ -90,5 +100,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
+          for name in Launcher-Setup.exe Cleanup.exe macOS-arm64.dmg Linux-amd64.deb Linux-x86_64.rpm; do
+            test -s "CodexMM-$name"
+          done
           test "$(find . -type f | wc -l)" -eq 5
           gh release create "$GITHUB_REF_NAME" CodexMM-* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
