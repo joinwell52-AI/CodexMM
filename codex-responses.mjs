@@ -1,6 +1,5 @@
 import {createHash} from 'node:crypto';
 
-const nativeFunctions = new Set(['shell_command', 'exec_command', 'write_stdin', 'update_plan', 'view_image', 'apply_patch']);
 const weixinQueueOwnedTools = new Set(['weixin_read_events', 'weixin_ack_events', 'weixin_send_message', 'weixin_download_attachment']);
 
 const toolId = (namespace, name) => JSON.stringify([namespace ?? null, name]);
@@ -39,13 +38,16 @@ function mcpRouting(declaredTools, useWeixinQueue) {
 
 export function prepareCodexRequest(body, provider, {useWeixinQueue = false} = {}) {
   const declared = Array.isArray(body.tools) ? body.tools : [];
+  const nativeFunctions = new Set(declared.filter(tool => tool?.type === 'function' &&
+    typeof tool.name === 'string' && tool.name && !tool.namespace && !tool.name.startsWith('mcp__'))
+    .map(tool => tool.name));
   const items = Array.isArray(body.input) ? body.input.filter(item => item && typeof item === 'object')
     : [{type:'message', role:'user', content:body.input}];
   const {mcpTools,aliases,destinations} = mcpRouting([
     ...declared, ...items.flatMap(item => item?.type === 'additional_tools' && Array.isArray(item.tools) ? item.tools : []),
   ], useWeixinQueue);
   const tools = declared.flatMap(tool => {
-    if (tool.type === 'function' && nativeFunctions.has(tool.name)) return [tool];
+    if (tool?.type === 'function' && !tool.namespace && nativeFunctions.has(tool.name)) return [tool];
     if (tool.type !== 'custom' || tool.name !== 'apply_patch') return [];
     return [{type:'function', name:'apply_patch', description:tool.description,
       parameters:{type:'object', properties:{input:{type:'string', description:'The patch from *** Begin Patch through *** End Patch.'}},
@@ -53,6 +55,7 @@ export function prepareCodexRequest(body, provider, {useWeixinQueue = false} = {
   });
   tools.push(...mcpTools.values());
   const wrapPatch = declared.some(tool => tool.type === 'custom' && tool.name === 'apply_patch');
+  if (wrapPatch) nativeFunctions.add('apply_patch');
   const aliasFor = item => aliases.get(toolId(item.namespace, item.name));
   const isCall = item => ['function_call','custom_tool_call'].includes(item.type) && (nativeFunctions.has(item.name) || aliasFor(item));
   const isOutput = item => ['function_call_output','custom_tool_call_output'].includes(item.type);

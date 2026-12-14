@@ -31,6 +31,10 @@
 
 当前版本的启动检查要求填写 DeepSeek 和火山方舟的凭据。模型列表根据各账号实际可用的模型生成。
 
+## 思考强度和输出长度
+
+DeepSeek 和豆包新聊天默认使用最高思考档，面板的 `xhigh` 对应上游的 `max`。需要降低延迟和费用时，可在面板调低。Cursor 和 Antigravity 由各自客户端管理思考。CodexMM 透传客户端明确指定的输出预算，其余情况下由服务商决定回复长度。长工具结果会占用上下文，需要缩短时可在 `.env` 中设置 `CODEXMM_TOOL_OUTPUT_TOKENS`。
+
 ## 本机配置和微信桥
 
 默认安装路径为 `%LOCALAPPDATA%\Programs\CodexMM Launcher`。默认 Codex 和 CodexMM 可以并行运行。CodexMM 的聊天记录和窗口配置放在安装目录下的 `.picker-profile`，日志在 `logs/launcher.log`。在同一目录升级会保留 `.env` 和独立聊天数据。

@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chatOptions, reasoningCatalog, upstreamRequest} from './real-responses.mjs';
+import {prepareCodexRequest} from './codex-responses.mjs';
+
+test('desktop reasoning defaults and explicit overrides', () => {
+  for (const prefix of ['DEEPSEEK','ARK']) {
+    const provider = {prefix};
+    assert.equal(reasoningCatalog(provider).default_reasoning_level,'xhigh');
+    assert.equal(chatOptions(provider,{}).reasoning.effort,'max');
+    assert.equal(chatOptions(provider,{reasoning:{effort:'low'}}).reasoning.effort,'low');
+  }
+  assert.equal(chatOptions({prefix:'ARK'},{}).thinking.type,'enabled');
+  assert.deepEqual(reasoningCatalog({agent:true}).supported_reasoning_levels,[]);
+});
+
+test('no implicit reply cap, explicit budget and cancellation survive', async t => {
+  t.mock.method(globalThis,'fetch',(_, options) => options);
+  const signal = new AbortController().signal;
+  const request = await upstreamRequest({},'hello',undefined,{},signal);
+  assert.equal(request.signal,signal);
+  assert.ok(!('max_output_tokens' in JSON.parse(request.body)));
+  assert.equal(JSON.parse((await upstreamRequest({},'hello',20000)).body).max_output_tokens,20000);
+});
+
+test('forward host functions and long results without duplicating Queue actions', () => {
+  const output = 'abc '.repeat(50000);
+  const tools = ['new_host_tool','mcp__weixin_bridge__weixin_send_message'].map(name => ({name,type:'function'}));
+  const input = [{type:'function_call',name:'new_host_tool',call_id:'1',arguments:'{}'},
+    {type:'function_call_output',call_id:'1',output}];
+  const result = prepareCodexRequest({input,tools},{},{useWeixinQueue:true});
+  assert.deepEqual(result.tools,[tools[0]]);
+  assert.equal(result.input[1].output,output);
+});

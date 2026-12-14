@@ -9,7 +9,7 @@ import {promisify} from 'node:util';
 import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 import {parseEnv} from 'node:util';
-import {discoverDesktopProviders, loadDesktopProviders, upstreamRequest, summarize} from './real-responses.mjs';
+import {discoverDesktopProviders, loadDesktopProviders, upstreamRequest, summarize, reasoningCatalog, chatOptions} from './real-responses.mjs';
 import {prepareCodexRequest, relayCodexStream} from './codex-responses.mjs';
 import {AgentRouteError, agentPrompt, loadAgentProviders, readAgentToolRequests, sendAgentResponse} from './agent-providers.mjs';
 
@@ -86,17 +86,25 @@ const env = {PATH:process.env.PATH, SYSTEMROOT:process.env.SystemRoot,
   HTTP_PROXY:'http://127.0.0.1:1', HTTPS_PROXY:'http://127.0.0.1:1', NO_PROXY:'127.0.0.1,localhost'};
 const exec = promisify(execFile);
 const bundled = persistent ? {models:[]} : JSON.parse((await exec(cli,['debug','models','--bundled'],{env,cwd,maxBuffer:30e6})).stdout);
+const settings = persistent ? parseEnv(await readFile(new URL('./.env',import.meta.url),'utf8')) : {};
+function positiveSetting(key, fallback) {
+  const value = Number(settings[key]?.trim() || fallback);
+  if (!Number.isSafeInteger(value) || value <= 0 || value > 2147483647) throw Error('Invalid .env setting ' + key);
+  return value;
+}
+// Codex requires a numeric truncation_policy. Keep it above practical context sizes.
+const toolTokens = positiveSetting('CODEXMM_TOOL_OUTPUT_TOKENS',2147483647);
 const models = providers.filter(p => p.provider !== 'OpenAI').map((provider,index) => ({
   slug:provider.alias, display_name:provider.agent ? provider.label : `${provider.label ?? provider.provider} (Picker Lab)`,
   visibility:'list',
-  description:provider.agent ? 'Chat delegated to the provider agent with Codex tools' : 'Live provider, isolated panel experiment',
+  description:provider.agent ? 'Chat delegated to the provider agent with Codex tools' : 'CodexMM · ' + provider.provider,
   priority:index, supported_in_api:true,
   input_modalities:vision && provider.image !== false ? ['text','image'] : ['text'], support_verbosity:false,
   base_instructions:persistent ? 'You are a coding assistant in Codex. Use the available local tools to inspect, implement, and verify the user’s request. Respect the sandbox and approval policy.'
     : 'Answer the lab message. Do not call tools.', shell_type:'shell_command',
   ...(persistent ? {apply_patch_tool_type:'freeform', supports_search_tool:false} : {}),
-  default_reasoning_level:'low', supported_reasoning_levels:[{effort:'low',description:'Short text'}],
-  truncation_policy:{mode:'tokens',limit:10000}, experimental_supported_tools:[],
+  ...reasoningCatalog(provider),
+  truncation_policy:{mode:'tokens',limit:toolTokens}, experimental_supported_tools:[],
 }));
 for (const [index, entry] of bundled.models.entries()) models.push({...entry, priority:index+providers.length});
 const catalog = {models};
@@ -177,17 +185,15 @@ const server = createServer(async (req,res) => {
     if (req.method !== 'POST' || req.url !== '/v1/responses') { res.writeHead(404).end(); return; }
     let buffer = '';
     req.setEncoding('utf8');
-    const limit = vision ? 12_000_000 : 1_000_000;
     for await (const chunk of req) {
       buffer += chunk;
-      if (buffer.length > limit) throw new AttachmentError('图片请求太大，请减少图片张数或先缩小图片。');
     }
     const body = JSON.parse(buffer);
     const provider = providers.find(candidate => candidate.alias === body.model || candidate.legacyAlias === body.model);
     if (!provider) { res.writeHead(501).end('Model has no live route in this lab.'); return; }
     if (provider.agent) {
       const disconnected = new AbortController();
-      const signal = AbortSignal.any([disconnected.signal, AbortSignal.timeout(100_000)]);
+      const signal = disconnected.signal;
       const abort = () => disconnected.abort();
       res.once('close', abort);
       try {
@@ -201,11 +207,10 @@ const server = createServer(async (req,res) => {
         sendAgentResponse(res, body.model, result.text, toolCalls);
       } catch (error) {
         if (disconnected.signal.aborted) return;
-        const code = signal.aborted ? 'agent_timeout' : error instanceof AgentRouteError ? error.code : 'agent_failure';
-        const message = signal.aborted ? `${provider.provider} 回复超时，请重试。`
-          : error instanceof AgentRouteError ? error.message : `${provider.provider} 调用失败，请检查本机配置。`;
+        const code = error instanceof AgentRouteError ? error.code : 'agent_failure';
+        const message = error instanceof AgentRouteError ? error.message : `${provider.provider} 调用失败，请检查本机配置。`;
         console.log(JSON.stringify({mode:'external-agent', provider:provider.provider, requestedModel:provider.alias, errorCode:code}));
-        res.writeHead(signal.aborted ? 504 : error instanceof AgentRouteError ? error.status : 502,
+        res.writeHead(error instanceof AgentRouteError ? error.status : 502,
           {'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error:{message,code}}));
       } finally {
         res.off('close', abort);
@@ -214,7 +219,12 @@ const server = createServer(async (req,res) => {
     }
     if (persistent && chat && req.headers['x-picker-lab-probe'] !== '1') {
       const {input,tools,wrapPatch,destinations,instructions} = prepareCodexRequest(body,provider,{useWeixinQueue:true});
-      const upstream = await upstreamRequest(provider,input,4096,{instructions, ...(tools.length ? {tools, tool_choice:'auto'} : {})});
+      const disconnected = new AbortController();
+      res.once('close', () => disconnected.abort());
+      const signal = disconnected.signal;
+      const upstream = await upstreamRequest(provider,input,body.max_output_tokens,{
+        ...chatOptions(provider,body), instructions, ...(tools.length ? {tools, tool_choice:'auto'} : {})
+      },signal);
       if (!upstream.ok) {
         const {result} = await summarize(upstream);
         console.log(JSON.stringify({mode:'codex',provider:provider.provider,requestedModel:provider.model,...result}));
@@ -279,7 +289,7 @@ const server = createServer(async (req,res) => {
       if (item.role === 'assistant' && answers.has(text)) input.push({role:'assistant',content:text});
     }
     if (!lastUserMarker || input.at(-1)?.role !== 'user') { res.writeHead(400).end('Send a Picker Lab test marker.'); return; }
-    const upstream = await upstreamRequest(provider,input);
+    const upstream = await upstreamRequest(provider,input,64);
     const {result,payload} = await summarize(upstream);
     const receipt = JSON.stringify({marker:seen.at(-1),seen,provider:provider.provider,
       endpoint:provider.url.href,requestedModel:provider.model,...result});
@@ -328,6 +338,11 @@ if (hasConfig && !attach) {
     throw Error('Unexpected provider config in isolated directory');
   }
   let next = original.replace(/^base_url = "http:\/\/127\.0\.0\.1:\d+\/v1"$/m,routeLine);
+  if (persistent) {
+    next = next.replace(/^web_search = "disabled"\r?\nproject_doc_max_bytes = 0\r?\ncheck_for_update_on_startup = false$/m,
+      'check_for_update_on_startup = false')
+      .replace(/^request_max_retries = 0\r?\nstream_max_retries = 0\r?\n?/m, '');
+  }
   const savedModel = original.match(/^model = "([^"\r\n]+)"$/m)?.[1];
   if (persistent && savedModel && !models.some(model => model.slug === savedModel)) {
     next = next.replace(/^model = "[^"\r\n]+"$/m, `model = ${JSON.stringify(models[0].slug)}`);
@@ -339,14 +354,14 @@ if (hasConfig && !attach) {
   `model = ${JSON.stringify(models[0].slug)}`,'model_provider = "pickerdesk"',
   `model_catalog_json = ${JSON.stringify(file)}`,persistent ? 'approval_policy = "on-request"' : 'approval_policy = "never"',
   persistent ? 'sandbox_mode = "workspace-write"' : 'sandbox_mode = "read-only"',
-  'web_search = "disabled"','project_doc_max_bytes = 0','check_for_update_on_startup = false',
+  'check_for_update_on_startup = false',
   'cli_auth_credentials_store = "file"',
   ...(persistent ? ['[windows]','sandbox = "unelevated"'] : []),
   '[analytics]','enabled = false','[feedback]','enabled = false',
   '[model_providers.pickerdesk]','name = "Picker Lab - local route"',
   routeLine,
   'wire_api = "responses"','requires_openai_auth = false','supports_websockets = false',
-  'request_max_retries = 0','stream_max_retries = 0','',
+  '',
 ].join('\n'),{flag:'wx'});
 
 if (gatewayOnly) {

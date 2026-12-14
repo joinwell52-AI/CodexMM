@@ -31,6 +31,10 @@ The installer, setup shortcuts, and launch messages support English and Simplifi
 
 The current startup check requires the DeepSeek and Ark credentials. The model picker is populated from the models each configured account can use.
 
+## Reasoning and output
+
+New DeepSeek and Doubao chats default to the highest effort (Codex `xhigh` maps to provider `max`). Lower the effort in the picker to reduce latency and cost. Cursor and Antigravity manage reasoning themselves. CodexMM forwards explicit output budgets and otherwise leaves reply length to the provider. Long tool results can consume the context window. Set `CODEXMM_TOOL_OUTPUT_TOKENS` in `.env` only if you want a smaller budget.
+
 ## Local data and Weixin Bridge
 
 The default installation path is `%LOCALAPPDATA%\Programs\CodexMM Launcher`. Your regular Codex app and CodexMM can run side by side. CodexMM stores chats and window settings in `.picker-profile` and launch logs in `logs/launcher.log`. Upgrading in the same directory preserves the local `.env` and chat data.

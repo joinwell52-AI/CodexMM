@@ -4,8 +4,8 @@ import {pathToFileURL} from 'node:url';
 import {listActivatedArkModels} from './ark-activations.mjs';
 
 const specifications = [
-  {provider:'DeepSeek', prefix:'DEEPSEEK', host:'api.deepseek.com', basePath:'', alias:'lab-real/deepseek', thinking:{reasoning:{effort:'none'}}},
-  {provider:'豆包', prefix:'ARK', host:'ark.cn-beijing.volces.com', basePath:'/api/v3', alias:'lab-real/doubao', thinking:{thinking:{type:'disabled'}}},
+  {provider:'DeepSeek', prefix:'DEEPSEEK', host:'api.deepseek.com', basePath:'', alias:'lab-real/deepseek'},
+  {provider:'豆包', prefix:'ARK', host:'ark.cn-beijing.volces.com', basePath:'/api/v3', alias:'lab-real/doubao'},
 ];
 
 async function readProviderSettings() {
@@ -129,12 +129,32 @@ export async function discoverDesktopProviders() {
   return models;
 }
 
-export function upstreamRequest(provider, input, maxOutputTokens=64, options = {}) {
+export function reasoningCatalog(provider) {
+  const deep = provider.prefix === 'DEEPSEEK';
+  const levels = deep ? ['low','high','xhigh'] : provider.prefix === 'ARK' ? ['low','medium','high','xhigh'] : [];
+  return {
+    default_reasoning_level:levels.at(-1) ?? null,
+    supported_reasoning_levels:levels.map(effort => ({effort,description:effort === 'xhigh' ? 'Maximum reasoning' : effort + ' reasoning'})),
+  };
+}
+
+export function chatOptions(provider, body) {
+  const catalog = reasoningCatalog(provider);
+  const requested = body.reasoning?.effort;
+  const effort = catalog.supported_reasoning_levels.some(level => level.effort === requested)
+    ? requested : catalog.default_reasoning_level;
+  const reasoning = {effort:effort === 'xhigh' ? 'max' : effort};
+  if (provider.prefix === 'DEEPSEEK') return {reasoning};
+  if (provider.prefix === 'ARK') return {thinking:{type:'enabled'}, reasoning};
+  return provider.thinking ?? {};
+}
+
+export function upstreamRequest(provider, input, maxOutputTokens, options = {}, signal) {
   return fetch(provider.url, {
-    method:'POST', redirect:'error', signal:AbortSignal.timeout(25000),
+    method:'POST', redirect:'error', signal,
     headers:{Authorization:`Bearer ${provider.apiKey}`, 'Content-Type':'application/json', Accept:'text/event-stream'},
     body:JSON.stringify({model:provider.model, input, stream:true, store:false, max_output_tokens:maxOutputTokens,
-      ...provider.thinking, ...options}),
+      ...options}),
   });
 }
 
@@ -181,7 +201,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       try {
         const ack = `ACK-${provider.prefix}`;
         const prompt = greeting ? '你好，在吗？请用一句简短的中文回答。' : `Reply with exactly ${ack} and nothing else.`;
-        const upstream = await upstreamRequest(provider, prompt);
+        const upstream = await upstreamRequest(provider, prompt, 64);
         const {result} = await summarize(upstream);
         return {...target, ...result, durationMs:Math.round(performance.now()-start),
           pass:result.httpStatus === 200 && result.terminalEvent === 'response.completed' &&
