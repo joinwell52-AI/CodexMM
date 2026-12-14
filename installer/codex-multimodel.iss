@@ -1,9 +1,9 @@
 [Setup]
 AppId={{E1F98B12-C042-4FC1-9D14-4F4E561610C4}
 AppName=CodexMM Launcher
-AppVerName={cm:ProductTitle} 0.2.6
-AppVersion=0.2.6
-VersionInfoVersion=0.2.6.0
+AppVerName={cm:ProductTitle} 0.2.7
+AppVersion=0.2.7
+VersionInfoVersion=0.2.7.0
 AppPublisher=joinwell52-AI
 AppPublisherURL=https://github.com/joinwell52-AI/CodexMM
 DefaultDirName={localappdata}\Programs\CodexMM Launcher
@@ -38,6 +38,8 @@ zhcn.Models=模型设置
 en.Models=Model settings
 zhcn.Welcome=启动说明
 en.Welcome=Welcome
+zhcn.CleanupFailed=清理未完成。请检查安装目录中仍被占用的文件。
+en.CleanupFailed=Cleanup was incomplete. Check for files still in use in the installation folder.
 en.EditEnv=Edit .env
 zhcn.QuickStart=使用说明
 en.QuickStart=Quick Start
@@ -65,3 +67,27 @@ Name: "{autoprograms}\CodexMM\{cm:EditEnv}"; Filename: "{sys}\notepad.exe"; Para
 Name: "{autoprograms}\CodexMM\{cm:Models}"; Filename: "{app}\Start-CodexMM.exe"; Parameters: "--settings"; WorkingDir: "{app}"; IconFilename: "{app}\CodexMM-classic.ico"
 Name: "{autoprograms}\CodexMM\{cm:QuickStart}"; Filename: "{app}\{cm:GuideFilename}"; WorkingDir: "{app}"
 Name: "{autodesktop}\CodexMM"; Filename: "{app}\Start-CodexMM.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CodexMM-classic.ico"; Tasks: desktopicon
+
+[Code]
+function RunCleanup(Mode: String): Boolean;
+var
+  Code: Integer;
+begin
+  if UninstallSilent then Mode := Mode + ' --silent';
+  Result := Exec(ExpandConstant('{app}\CodexMM-Cleanup.exe'), Mode,
+    ExpandConstant('{app}'), SW_SHOWNORMAL, ewWaitUntilTerminated, Code);
+  if Result then Result := Code = 0;
+  if not Result then Log('CodexMM cleanup returned ' + IntToStr(Code));
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := RunCleanup('--prepare');
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    if not RunCleanup('--data') then
+      SuppressibleMsgBox(CustomMessage('CleanupFailed'), mbInformation, MB_OK, IDOK);
+end;

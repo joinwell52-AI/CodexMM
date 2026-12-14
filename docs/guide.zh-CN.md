@@ -1,14 +1,21 @@
-**简体中文** · [English](../README.md) · [Windows 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
+**简体中文** · [English](../README.md) · [Windows 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [独立清理工具](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.2.6
+# Codex多模型启动器 v0.2.7
 
 **CodexMM Launcher** 是适用于 Windows 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
 
-## v0.2.6 更新内容 · 2026 年 12 月 14 日
+## v0.2.7 更新内容 · 2026 年 12 月 14 日
 
-**[下载 v0.2.6 Windows x64 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe)** · [查看发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.6)
+**[Windows x64 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe)** · **[独立清理工具](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe)** · [查看发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.7)
+
+- **CodexMM-Launcher-Setup.exe** 用于安装或升级。卸载时会检查本安装目录的进程，先请求正常退出，强制结束前会再次确认。
+- **CodexMM-Cleanup.exe** 用于旧版卸载后的残留清理。把工具下载到原安装目录以外，运行后选择残留的 CodexMM 文件夹，无需重装。如果仍在 Windows「已安装的应用」中，请先正常卸载。
+- **询问是否永久删除个人数据时，选「否」保留密钥、配置和聊天记录。** 选「是」将永久删除这些数据。
+
+## 启动与配置
+
 - **新增启动说明页。** 四路服务分别显示配置状态，可直接进入各自的设置。自动检测到 Antigravity CLI 时会显示路径，无需重复输入。
 - **先检查，再保存。** 可连续填写多家服务。点击「保存」会查询每家修改过的服务的模型目录，全部通过才更新配置。失败时保留原配置。检查不会发送聊天消息，也不能确认剩余额度或实际推理权限。
 - **保存和启动分开。** 保存后不会自动打开 Codex，准备好再点「进入 Codex」。如果后台仍在运行旧网关，请完全退出 CodexMM 后再打开，刷新模型列表。

@@ -1,14 +1,21 @@
-**English** · [简体中文](docs/guide.zh-CN.md) · [Windows installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
+**English** · [简体中文](docs/guide.zh-CN.md) · [Windows installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Standalone cleanup tool](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.2.6
+# CodexMM Launcher v0.2.7
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
 
-## What's new in v0.2.6 · December 14, 2026
+## What's new in v0.2.7 · December 14, 2026
 
-**[Download v0.2.6 for Windows x64](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe)** · [Release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.6)
+**[Windows x64 installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe)** · **[Standalone cleanup tool](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe)** · [Release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.2.7)
+
+- **CodexMM-Launcher-Setup.exe** installs or upgrades CodexMM. The uninstaller checks for running processes associated with this installation and asks before forcing them to close.
+- **CodexMM-Cleanup.exe** runs independently after a previous uninstall. Save it outside the old installation folder, run it and select the leftover CodexMM folder. If the app is still installed, uninstall it in Windows first.
+- **Choose No at the personal data prompt** to keep API keys, settings and chat history. Choosing Yes permanently deletes them.
+
+## Startup and settings
+
 - **Welcome screen.** Review all four providers and open their settings directly. The detected Antigravity CLI path is shown automatically.
 - **Save checks your changes first.** CodexMM queries each edited provider’s model catalog. If any check fails, the previous configuration stays intact. A successful check confirms catalog access only. It does not send a chat message or verify inference quota.
 - **Launch separately.** Saving does not start Codex. Click **Open Codex** when ready. If an older gateway is running, exit CodexMM completely and reopen it to refresh the picker.

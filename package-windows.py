@@ -77,6 +77,12 @@ def build_installer(upstream, output_dir, iscc, chinese_messages):
                         '/reference:System.Windows.Forms.dll', f'/win32icon:{icon_path}',
                         f'/out:{payload / "Start-CodexMM.exe"}', str(installer / 'launcher.cs')], check=True)
 
+        cleanup = payload / 'CodexMM-Cleanup.exe'
+        subprocess.run([str(csc), '/nologo', '/target:winexe', '/optimize+', '/codepage:65001',
+                        '/reference:System.Management.dll', f'/win32icon:{icon_path}',
+                        f'/out:{cleanup}', str(installer / 'cleanup.cs')], check=True)
+        shutil.copyfile(cleanup, output_dir / cleanup.name)
+
         prefix = NODE_ARCHIVE + '/'
         for entry in upstream.infolist():
             if entry.is_dir() or not entry.filename.startswith(prefix):
