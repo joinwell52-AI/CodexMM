@@ -34,16 +34,44 @@ DeepSeek 和豆包新聊天默认使用最高思考档。启动器取消了固�
 
 安装向导、开始菜单配置入口和启动提示支持简体中文及英语，随 Windows 语言显示。Codex 聊天界面使用 Codex 自己的语言设置。
 
-## 四路模型
+## 四路模型配置图解
 
-| 模型来源 | 配置 |
+[DeepSeek](#deepseek) · [豆包](#豆包) · [Cursor Composer](#cursor-composer) · [Antigravity](#antigravity)
+
+**任选一家即可启动。** 在设置窗口的下拉框里选择服务商，按下图填写，点击「保存并启动」。进入 Codex 后，点击聊天输入框旁的模型名称，选择具体型号。要再添加一家，先退出 CodexMM，再从「开始菜单 → CodexMM → 模型设置」重复操作。每次只保存当前选中的服务。
+
+### DeepSeek
+
+1. 在 [DeepSeek 开放平台](https://platform.deepseek.com/api_keys) 创建密钥。
+2. 选择 **DeepSeek**，把密钥粘贴到 **API Key**（`DEEPSEEK_API_KEY`）。启动器用它获取模型列表和调用模型。只用 DeepSeek 时，填这一项就够了。
+
+![DeepSeek 配置窗口，只需填写 API Key](assets/setup-deepseek-zh-CN.png)
+
+### 豆包
+
+选择「豆包（火山方舟）」。先在火山方舟开通需要的模型，再按顺序填写以下三项。
+
+| 界面字段 | 从哪里获取、有什么用 |
 | --- | --- |
-| DeepSeek | `DEEPSEEK_API_KEY`，用于获取模型列表和调用模型。 |
-| 豆包（火山方舟） | `ARK_API_KEY` 用于推理，`ARK_ACCESS_KEY_ID` 和 `ARK_SECRET_ACCESS_KEY` 用于查询已开通的模型。 |
-| Cursor Composer | 选填 `CURSOR_API_KEY`，首次使用时会从 npm 下载 Cursor SDK。 |
-| Antigravity | 安装支持 ACP 的本机 Antigravity CLI，并使用有订阅的账号登录。CLI 不在默认位置时填写 `ANTIGRAVITY_CLI`。 |
+| API Key | 在[火山方舟创建 API Key](https://docs.volcengine.com/docs/ark/api-key?lang=zh)，用于调用模型（`ARK_API_KEY`）。 |
+| Access Key ID | 在[火山引擎访问密钥管理](https://docs.volcengine.com/docs/iam/api-access-key-management?lang=zh)获取有权查询已开通模型的访问密钥，填写其中的 ID（`ARK_ACCESS_KEY_ID`）。 |
+| Secret Access Key | 填写与上一项配对的密钥（`ARK_SECRET_ACCESS_KEY`）。启动器用这对密钥调用 `ListModelActivations`，筛选账号已开通的模型。 |
 
-只要有一家服务可用就能启动。模型列表根据各账号实际可用的模型生成。
+![豆包配置窗口，依次填写 API Key、Access Key ID 和 Secret Access Key](assets/setup-doubao-zh-CN.png)
+
+### Cursor Composer
+
+1. 从 [Cursor 控制台](https://cursor.com/dashboard?tab=cloud-agents) 获取 Cursor API Key。选择 **Cursor Composer**，将密钥粘贴到 **API Key**（`CURSOR_API_KEY`）。
+2. Windows 安装版首次使用时会从 npm 自动下载 Cursor SDK。请保持联网，安装可能需要几分钟。下拉框会列出该账号返回的 Composer 型号。
+
+![Cursor Composer 配置窗口，包含 API Key 输入框和首次安装 SDK 提示](assets/setup-cursor-zh-CN.png)
+
+### Antigravity
+
+1. 安装支持 ACP 的 [Antigravity CLI](https://antigravity.google/docs/getting-started/)，用订阅账号登录。通过这条线路使用 Gemini 时，无需填写 Gemini API Key。
+2. 选择 **Antigravity**。如果程序位于 `%USERPROFILE%\.gemini\bin\agy.exe`，「agy.exe 路径」可以留空。安装在其他位置时，填写包含 `agy.exe` 文件名的完整路径（`ANTIGRAVITY_CLI`）。启动器会列出该 CLI 登录账号可用的模型。
+
+![Antigravity 配置窗口，默认安装位置可留空](assets/setup-antigravity-zh-CN.png)
 
 ## 思考强度和输出长度
 

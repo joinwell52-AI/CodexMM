@@ -34,16 +34,44 @@ The selected model can request local tools and MCP tools configured in the Codex
 
 The installer, setup shortcuts, and launch messages support English and Simplified Chinese. They follow the Windows display language. The Codex chat window uses its own language setting.
 
-## Model providers
+## Set up a provider
 
-| Provider | Configuration |
+[DeepSeek](#deepseek) · [Doubao](#doubao) · [Cursor Composer](#cursor-composer) · [Antigravity](#antigravity)
+
+**One provider is enough.** Choose it from the setup menu, complete the fields below and click **Save and launch**. In Codex, open the model picker beside the message box to select a model. To add another provider, exit CodexMM, open **Start → CodexMM → Model settings** and repeat. Each save applies to the selected provider.
+
+### DeepSeek
+
+1. Create a key on the [DeepSeek API platform](https://platform.deepseek.com/api_keys).
+2. Select **DeepSeek** and paste the key into **API Key** (`DEEPSEEK_API_KEY`). CodexMM uses it to load the model list and send requests. Leave other providers unconfigured if you only use DeepSeek.
+
+![DeepSeek setup with one API Key field](docs/assets/setup-deepseek-en-US.png)
+
+### Doubao
+
+Select **Doubao (Volcengine Ark)**. Enable the models you want in Ark and fill in all three fields.
+
+| Field | Where to get it and what it does |
 | --- | --- |
-| DeepSeek | `DEEPSEEK_API_KEY` for model discovery and inference. |
-| Doubao (Volcano Engine Ark) | `ARK_API_KEY` for inference. `ARK_ACCESS_KEY_ID` and `ARK_SECRET_ACCESS_KEY` are used to check which models are enabled. |
-| Cursor Composer | Set the optional `CURSOR_API_KEY`. The launcher downloads the Cursor SDK from npm on first use. |
-| Antigravity | Install an ACP-capable Antigravity CLI and sign in with your subscription. Use `ANTIGRAVITY_CLI` if the CLI is installed in a custom location. |
+| API Key | Create an [Ark API key](https://docs.volcengine.com/docs/ark/api-key?lang=en) for inference (`ARK_API_KEY`). |
+| Access Key ID | Enter the ID from a [Volcengine access key pair](https://docs.volcengine.com/docs/iam/api-access-key-management?lang=en) with permission to query enabled models (`ARK_ACCESS_KEY_ID`). |
+| Secret Access Key | Enter the matching secret (`ARK_SECRET_ACCESS_KEY`). CodexMM uses this pair to call `ListModelActivations` and filter the picker. |
 
-One working provider is enough. The model picker lists models available to your configured accounts.
+![Doubao setup with the Ark API Key, Access Key ID and Secret Access Key fields](docs/assets/setup-doubao-en-US.png)
+
+### Cursor Composer
+
+1. Get a Cursor API key from the [Cursor dashboard](https://cursor.com/dashboard?tab=cloud-agents). Select **Cursor Composer** and paste it into **API Key** (`CURSOR_API_KEY`).
+2. On first use the Windows launcher downloads the Cursor SDK from npm. Allow a few minutes and keep the computer online. The picker shows the Composer models returned for your account.
+
+![Cursor Composer setup with the API Key field and first-use SDK notice](docs/assets/setup-cursor-en-US.png)
+
+### Antigravity
+
+1. Install the [Antigravity CLI](https://antigravity.google/docs/getting-started/) with ACP support and sign in using your subscription account. This route uses the CLI login and requires no Gemini API key.
+2. Select **Antigravity**. Leave **Path to agy.exe** blank if the file is at `%USERPROFILE%\.gemini\bin\agy.exe`. Otherwise enter the full path to `agy.exe` (`ANTIGRAVITY_CLI`), including the filename. CodexMM lists models available through that CLI session.
+
+![Antigravity setup with the optional path to agy.exe](docs/assets/setup-antigravity-en-US.png)
 
 ## Reasoning and output
 
