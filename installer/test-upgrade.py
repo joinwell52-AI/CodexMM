@@ -9,7 +9,7 @@ import time
 setup, sleeper = (Path(arg).resolve(strict=True) for arg in sys.argv[1:])
 if setup.name != "CheckUpgrade.exe" and os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
     raise SystemExit("Run the full installer only on a disposable hosted runner.")
-with tempfile.TemporaryDirectory(prefix="CodexMM upgrade ") as tmp:
+with tempfile.TemporaryDirectory(prefix="CodexMM upgrade ", dir=setup.parent) as tmp:
     base = Path(tmp)
     app = base / "Codex MultiModel"
     app.mkdir()
@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory(prefix="CodexMM upgrade ") as tmp:
     proc = subprocess.Popen([launcher], creationflags=subprocess.CREATE_NO_WINDOW)
     try:
         time.sleep(0.5)
+        assert proc.poll() is None
         code, log = install("busy")
         assert code != 0 and "CodexMM upgrade preflight stopped: 2" in log, (code, log[-1500:])
         assert proc.poll() is None and sentinel.read_bytes() == b"old version"

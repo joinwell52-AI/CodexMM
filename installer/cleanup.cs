@@ -13,7 +13,16 @@ using System.Runtime.InteropServices;
 internal static class Cleanup {
     const string Pending=".codexmm-cleanup-pending";
     static string T(string zh,string en) {return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?zh:en;}
-    static bool Same(string a,string b){return String.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
+    static extern uint GetLongPathName(string path,System.Text.StringBuilder output,uint size);
+    static string ExpandShortPath(string path){
+        if(String.IsNullOrEmpty(path) || path.IndexOf('~')<0 || path.Length<3 ||
+           path[1]!=':' || path[2]!='\\')return path;
+        var buffer=new System.Text.StringBuilder(32768);
+        uint size=GetLongPathName(path,buffer,(uint)buffer.Capacity);
+        return size>0 && size<buffer.Capacity?buffer.ToString():path;
+    }
+    static bool Same(string a,string b){return String.Equals(ExpandShortPath(a),ExpandShortPath(b),StringComparison.OrdinalIgnoreCase);}
     static string At(string root,string name){return Path.Combine(root,name);}
     static bool Linked(string path){return (File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0;}
     static bool Ask(string text){
@@ -29,12 +38,13 @@ internal static class Cleanup {
         var args=CommandLineToArgvW(command,out n);
         if(args==IntPtr.Zero)return false;
         try{
-            string profile="--user-data-dir="+At(root,@".picker-profile\electron");
+            const string prefix="--user-data-dir=";
+            string profile=At(root,@".picker-profile\electron");
             for(int i=1;i<n;i++){
                 string arg=Marshal.PtrToStringUni(Marshal.ReadIntPtr(args,i*IntPtr.Size));
                 if(node)return Same(arg,At(root,"codex-windows.mjs")) || Same(arg,At(root,"desktop-live.mjs")) ||
                     Same(arg,At(root,@"runtime\node_modules\npm\bin\npm-cli.js"));
-                if(Same(profile,arg))return true;
+                if(arg.StartsWith(prefix,StringComparison.OrdinalIgnoreCase) && Same(profile,arg.Substring(prefix.Length)))return true;
             }
             return false;
         }finally{LocalFree(args);}
