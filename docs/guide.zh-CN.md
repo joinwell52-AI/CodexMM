@@ -2,11 +2,23 @@
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.3.5
+# Codex多模型启动器 v0.3.6
 
 **CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
 
-## v0.3.5 更新内容 · 2026 年 12 月 15 日
+## v0.3.6 更新内容 · 2026 年 12 月 15 日
+
+### 四路模型自动交接
+
+**在原聊天中切换模型，直接问下一步该做什么。** 例如，让 DeepSeek 排查故障，再切到豆包，要求它按刚才的方案修复。交接默认开启，无需手动导出或额外请求模型总结。已保存的交接记录在重启后仍可使用。
+
+在同一聊天中切换 DeepSeek、豆包、Cursor 或 Antigravity 时，CodexMM 会传递任务目标、约束、进度、近期对话摘录和部分工具执行状态。每条聊天按 Codex 的线程 ID 独立保存。没有可用 ID 或标识冲突时，本次请求不使用本地交接记录。即使共用窗口或项目，新聊天也不会继承其他聊天的记录。摘录可能遗漏细节。
+
+记录以明文保存在 `.picker-profile/handoffs-v1`。摘录可能包含敏感内容，交接时会发给所选模型服务。可在启动器的 `.env` 中设置 `CODEXMM_HANDOFF=0` 并重启，关闭读写。删除 Codex 聊天不会自动清除此目录。若要清空全部交接记录，退出 CodexMM 后只删除 `handoffs-v1` 文件夹即可。
+
+### 长对话和模型服务报错
+
+修复豆包先报图片错误、去图后又拒绝大量文字记录时没有继续精简的问题。现在会从原始消息重新构建更小的请求，并可携带交接摘录。识别到 Antigravity 额度用尽的提示时，不再用它覆盖任务进度。
 
 **连续两次参数报错后自动精简重试。** 如果首次兼容重试仍带有历史图片，或把旧工具结果转成了文字，服务又返回笼统的输入错误，启动器会尝试从原始消息重新生成更小的请求。启动日志新增 `inputBytes`，记录被拒绝的输入占用多少字节。
 
@@ -14,7 +26,7 @@
 
 图片报错会核对请求中是否真的有图片，并区分历史图片、本轮上传和工具返回的图片。重试时可用占位符替代历史图片，保留本轮附件。上述兼容处理每次请求最多重试两次。
 
-升级后，在启动页确认 **v0.3.5**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
+升级后，在启动页确认 **v0.3.6**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
 
 ### Windows 覆盖升级
 
@@ -41,7 +53,7 @@
 - macOS 数据目录是 `~/Library/Application Support/CodexMM`，Linux 是 `~/.local/share/codexmm`。其中的 `.env` 含明文密钥，请勿分享。找不到官方应用时，在其中设置 `CODEXMM_DESKTOP` 为可执行文件绝对路径。日志位于同目录的 `launcher.log`。
 - 卸载时将 Mac 应用移到废纸篓，或运行 `sudo apt remove codexmm` / `sudo dnf remove codexmm`。这会保留个人数据。
 
-[查看 v0.3.5 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.5)
+[查看 v0.3.6 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.6)
 
 ## Windows 卸载与故障排除
 

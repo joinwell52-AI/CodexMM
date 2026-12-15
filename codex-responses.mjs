@@ -195,11 +195,18 @@ function shorterHistory(input,compactText) {
   return [...next,...input.slice(boundary)];
 }
 
+export function withHandoff(input,handoff,compacted=false) {
+  if (!handoff?.memo || !(handoff.inject || compacted)) return input;
+  const index=input.findLastIndex(item=>item.role==='user');
+  if (index<0) return input;
+  return [...input.slice(0,index),handoff.memo,...input.slice(index)];
+}
+
 export async function requestChat(provider,body,prepared,signal) {
   const {input,tools,instructions} = prepared;
   const options = {...chatOptions(provider,body),instructions,...(tools.length ? {tools,tool_choice:'auto'} : {})};
   const send = items => upstreamRequest(provider,items,body.max_output_tokens,options,signal);
-  let sent = input;
+  let sent = withHandoff(input,prepared.handoff);
   let upstream = await send(sent);
   const failures = [];
   let compactStage = 0;
@@ -218,10 +225,10 @@ export async function requestChat(provider,body,prepared,signal) {
     let retry;
     // A portable replay still contains tool output as text and may retain all
     // historical images. Rebuild from the original structured records instead.
-    const repeatedInput = failures[0].retryMode === 'portable' &&
+    const repeatedInput = ['portable','omit_history_images'].includes(failures[0].retryMode) &&
       ['invalid_input','history'].includes(reason) &&
       (!param || (field && /^(input|messages)\b/.test(field))) &&
-      (counts.historyImages || failures[0].toolOutputs > counts.toolOutputs);
+      (counts.historyImages || failures[0].toolOutputs > failures.at(-1).toolOutputs);
     if (reason === 'context' || repeatedInput) {
       while (!retry && compactStage < 2) {
         retry = shorterHistory(input,compactStage++ === 1);
@@ -229,7 +236,7 @@ export async function requestChat(provider,body,prepared,signal) {
       }
     } else if (reason === 'image' && counts.historyImages && (!field || /^(input|messages)\b/.test(field))) {
       // A generic first rejection can mask an image error on the second attempt.
-      retry = portableHistory(sent,reason);
+      retry = portableHistory(sent.filter(item=>item!==prepared.handoff?.memo),reason);
     } else if (failures.length === 1 && ['history','invalid_input'].includes(reason) &&
                (!field || /^(input|messages)\b/.test(field))) {
       retry = portableHistory(input,reason);
@@ -237,7 +244,7 @@ export async function requestChat(provider,body,prepared,signal) {
     if (!retry) break;
     failures.at(-1).retryMode = reason === 'context' || repeatedInput ? (compactStage === 1 ? 'omit_old_tools' : 'recent_turns')
       : reason === 'image' ? 'omit_history_images' : 'portable';
-    sent = retry;
+    sent = withHandoff(retry,prepared.handoff,compactStage>0);
     upstream = await send(sent);
   }
   return {upstream,failures};
@@ -251,11 +258,11 @@ function asCustomPatch(item) {
   return {...rest, type:'custom_tool_call', input:typeof input === 'string' ? input : ''};
 }
 
-export async function relayCodexStream(upstream, downstream, {wrapPatch, destinations}) {
+export async function relayCodexStream(upstream, downstream, {wrapPatch, destinations, handoff}) {
   const reader = upstream.body.pipeThrough(new TextDecoderStream());
   const patchItems = new Set();
   const toolNames = new Set();
-  let terminalEvent, actualModel, responseId, pending = '';
+  let terminalEvent, actualModel, responseId, pending = '', answer = '';
   function mapItem(item) {
     if (item?.type !== 'function_call') return item;
     const target = destinations.get(item.name);
@@ -269,6 +276,7 @@ export async function relayCodexStream(upstream, downstream, {wrapPatch, destina
     if (!data || data === '[DONE]') return;
     let event;
     try { event = JSON.parse(data); } catch { return; }
+    if (handoff && event.type==='response.output_text.delta') answer+=event.delta??'';
     if (['response.completed','response.incomplete','response.failed','error'].includes(event.type)) {
       terminalEvent = event.type;
       actualModel = event.response?.model;
@@ -282,6 +290,14 @@ export async function relayCodexStream(upstream, downstream, {wrapPatch, destina
     if (event.type === 'response.output_item.done' && event.item?.name) toolNames.add(event.item.name);
     if (wrapPatch && event.type?.startsWith('response.function_call_arguments.') && patchItems.has(event.item_id)) return;
     if (Array.isArray(event.response?.output)) event.response.output = event.response.output.map(mapItem);
+    if (event.type==='response.completed' && !downstream.destroyed && handoff?.commit) {
+      const output = event.response.output??[];
+      if (!toolNames.size && !output.some(item=>['function_call','custom_tool_call'].includes(item.type))) {
+        const text=output.filter(item=>item.role==='assistant').flatMap(item=>item.content??[])
+          .filter(p=>p.type==='output_text').map(p=>p.text).join('') || answer;
+        if (text.trim()) handoff.commit(text);
+      }
+    }
     downstream.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
   }
   for await (const text of reader) {

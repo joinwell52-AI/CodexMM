@@ -10,7 +10,8 @@ import {promisify} from 'node:util';
 import {setTimeout as delay} from 'node:timers/promises';
 import {parseEnv} from 'node:util';
 import {discoverDesktopProviders, loadDesktopProviders, upstreamRequest, summarize, reasoningCatalog} from './real-responses.mjs';
-import {prepareCodexRequest, relayCodexStream, requestChat} from './codex-responses.mjs';
+import {prepareCodexRequest, relayCodexStream, requestChat, withHandoff} from './codex-responses.mjs';
+import {handoffStore} from './handoff.mjs';
 import {AgentRouteError, agentPrompt, loadAgentProviders, readAgentToolRequests, sendAgentResponse} from './agent-providers.mjs';
 
 const desktop = process.argv[2];
@@ -178,6 +179,13 @@ function plainChatInput(items) {
   return history;
 }
 
+const beginHandoff=handoffStore(root);
+function attachHandoff(req,res,body,routed) {
+  if (!persistent || !chat || settings.CODEXMM_HANDOFF?.trim()==='0' || req.headers['x-picker-lab-probe']==='1') return;
+  const handoff=beginHandoff(req.headers,body.model,routed.input);
+  if (handoff.cancel) res.once('close',handoff.cancel);
+  routed.handoff=handoff;
+}
 const server = createServer(async (req,res) => {
   if (req.method === 'GET' && req.url === '/v1/picker-health') {
     res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({profile:root,models:models.length,desktopPolicy:1}));
@@ -204,12 +212,14 @@ const server = createServer(async (req,res) => {
       res.once('close', abort);
       try {
         const routed = prepareCodexRequest(body, provider, {useWeixinQueue:true});
-        const prompt = agentPrompt(routed);
+        attachHandoff(req,res,body,routed);
+        const prompt = agentPrompt({...routed,input:withHandoff(routed.input,routed.handoff)});
         const result = await provider.ask(prompt, signal);
         const toolCalls = readAgentToolRequests(result.text, prompt.callTag, routed);
         console.log(JSON.stringify({mode:'external-agent', provider:provider.provider, requestedModel:provider.alias,
           actualModel:result.model, images:prompt.images.length, tools:toolCalls.map(({name,namespace}) => ({name,namespace})),
           terminalEvent:'response.completed'}));
+        if (!toolCalls.length && !signal.aborted && result.text.trim()) routed.handoff?.commit?.(result.text);
         sendAgentResponse(res, body.model, result.text, toolCalls);
       } catch (error) {
         if (disconnected.signal.aborted) return;
@@ -225,6 +235,7 @@ const server = createServer(async (req,res) => {
     }
     if (persistent && chat && req.headers['x-picker-lab-probe'] !== '1') {
       const prepared = prepareCodexRequest(body,provider,{useWeixinQueue:true});
+      attachHandoff(req,res,body,prepared);
       const {input,wrapPatch,destinations} = prepared;
       const disconnected = new AbortController();
       res.once('close', () => disconnected.abort());
@@ -249,7 +260,7 @@ const server = createServer(async (req,res) => {
         return;
       }
       res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});
-      const result = await relayCodexStream(upstream,res,{wrapPatch,destinations});
+      const result = await relayCodexStream(upstream,res,{wrapPatch,destinations,handoff:prepared.handoff});
       console.log(JSON.stringify({mode:'codex',provider:provider.provider,requestedModel:provider.model,
         toolOutputs:input.filter(item => item.type === 'function_call_output').length,...result}));
       res.end();

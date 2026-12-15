@@ -1,5 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {handoffStore} from './handoff.mjs';
+import {relayCodexStream,withHandoff} from './codex-responses.mjs';
+import {agentPrompt} from './agent-providers.mjs';
 import {desktopSettings} from './desktop-settings.mjs';
 
 test('production desktop uses the saved language and normal networking', () => {
@@ -64,6 +71,121 @@ const turn = (role,text) => ({type:'message',role,content:[{type:'input_text',te
 const tool = {type:'function',name:'lookup'};
 const lookup = output => [{type:'function_call',call_id:'1',name:'lookup',arguments:'{}'},
   {type:'function_call_output',call_id:'1',output}];
+
+function isolatedStore(t) {
+  const root=mkdtempSync(join(tmpdir(),'handoff-test-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  return {root,begin:handoffStore(root),headers:{'thread-id':randomUUID()}};
+}
+
+test('all twelve directional switches restore only the matching thread after restart',t=>{
+  const {root,begin}=isolatedStore(t);
+  const models=['deepseek','doubao','cursor','antigravity'];
+  const input=[turn('user','continue')];
+  for (const from of models) for (const to of models) {
+    if (from===to) continue;
+    const headers={'thread-id':randomUUID()};
+    const code=randomUUID();
+    begin(headers,from,[turn('user','goal '+code)]).commit('Next: verify changes');
+    const handoff=handoffStore(root)(headers,to,input);
+    const routed=withHandoff(input,handoff);
+    const prompt=agentPrompt({input:routed,tools:[]});
+    assert.ok(prompt.text.includes(code));
+    assert.match(prompt.text,/verify changes/);
+    assert.equal(routed.at(-1),input[0]);
+    assert.equal(routed[0].role,'assistant');
+    assert.equal(begin({'thread-id':randomUUID()},to,input).memo,undefined);
+  }
+});
+
+test('missing or conflicting identity, overlapping responses and cancellation cannot select another record',t=>{
+  const {begin,headers}=isolatedStore(t);
+  const other={'thread-id':randomUUID()};
+  const start=(h,text)=>begin(h,'ds',[turn('user',text)]);
+  const stale=start(headers,'stale'), b=start(other,'bravo'), a=start(headers,'alpha');
+  a.commit('ok');b.commit('ok');stale.commit('late');
+  const aborted=start(headers,'interrupted');aborted.cancel();aborted.commit('late');
+  const resume=h=>begin(h,'ark',[turn('user','continue')]).memo?.content;
+  assert.match(resume(headers),/alpha/);
+  assert.doesNotMatch(resume(headers),/\b(?:bravo|stale|late|interrupted)\b/);
+  assert.doesNotMatch(resume(other),/alpha/);
+  assert.equal(resume({'session-id':headers['thread-id']}),undefined);
+  assert.equal(resume({...headers,'x-codex-turn-metadata':JSON.stringify({thread_id:other['thread-id']})}),undefined);
+  assert.equal(resume({'thread-id':'../other'}),undefined);
+});
+
+test('completed stream records bounded task state, not raw tools, keys or reasoning',async t=>{
+  const {root,headers,begin}=isolatedStore(t);
+  const handoff=begin(headers,'ds',[turn('user','必须验证 API_KEY=private123'),
+    {type:'function_call',call_id:'abc',name:'apply_patch',arguments:JSON.stringify({input:'*** Update File: app.js\nprivate-patch'})},
+    {type:'function_call_output',call_id:'abc',output:'private-output 16 tests passed'}]);
+  const events=[{type:'response.reasoning_text.delta',delta:'private-reasoning'},
+    {type:'response.output_text.delta',delta:'已完成修改，下一步发版'},
+    {type:'response.completed',response:{output:[]}}];
+  await relayCodexStream(new Response(events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')),
+    {write(){}},{destinations:new Map(),handoff});
+  const dir=join(root,'handoffs-v1');
+  const stored=readFileSync(join(dir,readdirSync(dir)[0]),'utf8');
+  assert.doesNotMatch(stored,/private/);
+  assert.match(stored,/app\.js/);
+  assert.match(stored,/16 tests passed/);
+  assert.match(stored,/下一步发版/);
+  assert.match(stored,/必须验证/);
+});
+
+test('failed streams and intermediate tool calls leave the last finished handoff intact',async t=>{
+  const {headers,begin}=isolatedStore(t);
+  begin(headers,'ds',[turn('user','first goal')]).commit('Next: test it');
+  for(const event of [
+    {type:'response.failed',response:{}},
+    {type:'response.completed',response:{output:[{type:'function_call',name:'lookup'}]}}
+  ]) {
+    const handoff=begin(headers,'ark',[turn('user','not completed')]);
+    const delta={type:'response.output_text.delta',delta:'partial answer'};
+    await relayCodexStream(new Response([delta,event].map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')),
+      {write(){}},{destinations:new Map(),handoff});
+    handoff.cancel();
+    const next=begin(headers,'cursor',[turn('user','continue')]);
+    assert.match(next.memo.content,/Next: test it/);
+    assert.doesNotMatch(next.memo.content,/not completed|partial answer/);
+  }
+});
+
+test('a queued user message remains last and its tool outputs stay paired on handoff',t=>{
+  const {headers,begin}=isolatedStore(t);
+  begin(headers,'ds',[turn('user','old request')]).commit('finished');
+  const input=[turn('user','【微信 · Test · WXBR 123456789abc】\ncontinue'),...lookup('current')];
+  const routed=withHandoff(input,begin(headers,'cursor',input));
+  assert.deepEqual(routed.slice(-3),input);
+  const prompt=agentPrompt({input:routed,tools:[tool]});
+  assert.match(prompt.text,/already a queued Weixin message/);
+  assert.match(prompt.text,/old request/);
+});
+
+test('image rejection then generic Ark rejection drops converted old tools and preserves handoff',async t=>{
+  const {begin,headers}=isolatedStore(t);
+  begin(headers,'ds',[turn('user','remember TULIP-47')]).commit('ready');
+  const old=turn('user','inspect');
+  old.content.push({type:'input_image',image_url:'data:image/png;base64,YQ=='});
+  const body={input:[old,...lookup('historical'.repeat(3000)),turn('user','recall')],tools:[tool]};
+  const p={prefix:'ARK',image:true};
+  const prepared=prepareCodexRequest(body,p);
+  prepared.handoff=begin(headers,'ark',prepared.input);
+  const requests=[];
+  t.mock.method(globalThis,'fetch',(_,options)=>{
+    requests.push(JSON.parse(options.body));
+    return requests.length===3?new Response('ok'):Response.json({error:{code:'InvalidParameter',
+      message:requests.length===1?'bad image':'bad input'}},{status:400});
+  });
+  const {upstream,failures}=await requestChat(p,body,prepared);
+  assert.ok(upstream.ok);
+  assert.deepEqual(failures.map(f=>f.retryMode),['omit_history_images','omit_old_tools']);
+  assert.equal(failures[1].images,0);
+  assert.equal(failures[1].toolOutputs,0);
+  assert.match(JSON.stringify(requests[2]),/TULIP-47/);
+  assert.doesNotMatch(JSON.stringify(requests[2]),/historicalhistorical|input_image/);
+  assert.deepEqual(requests[2].input.at(-1),body.input.at(-1));
+});
 
 test('switching models preserves text and matches repeated call IDs without mutating stored history', () => {
   const body = {tools:[tool],input:[turn('user','one'),...lookup('red'),turn('assistant','first'),

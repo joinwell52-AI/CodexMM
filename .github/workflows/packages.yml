@@ -54,6 +54,8 @@ jobs:
           if (!(Test-Path "$app\platform.mjs")) { throw 'Missing platform module' }
           & "$app\runtime\node.exe" --check "$app\desktop-settings.mjs"
           if ($LASTEXITCODE) { throw 'Missing or invalid desktop settings module' }
+          & "$app\runtime\node.exe" --input-type=module -e 'import {pathToFileURL} from "node:url"; const m=await import(pathToFileURL(process.argv[1])); if(typeof m.handoffStore!=="function") process.exit(1)' "$app\handoff.mjs"
+          if ($LASTEXITCODE) { throw 'Missing or invalid handoff module' }
           '' | & "$app\runtime\node.exe" "$app\codex-windows.mjs" --check 0
           if ($LASTEXITCODE) { throw 'Launcher check failed' }
           $p = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru

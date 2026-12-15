@@ -216,6 +216,9 @@ async function askAntigravity({cli, profile, model}, prompt, signal) {
     const result = await rpc('session/prompt', {sessionId, prompt:[{type:'text', text:prompt.text},
       ...prompt.images.map(image => ({type:'image', ...image}))]});
     const {text, reportedModel} = readReply();
+    if (/^\s*(?:⚠\uFE0F?\s*)?(?:Individual|Third-party) quota reached\b/i.test(text)) {
+      throw new AgentRouteError('agy_quota','Antigravity 当前模型额度已用完，请等待恢复或切换模型。',429);
+    }
     if (result.stopReason !== 'end_turn' || !text.trim()) {
       throw new AgentRouteError('agy_incomplete', 'Antigravity 本次未返回完整回复。');
     }

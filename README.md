@@ -2,11 +2,23 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.3.5
+# CodexMM Launcher v0.3.6
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
 
-## What's new in v0.3.5 · December 15, 2026
+## What's new in v0.3.6 · December 15, 2026
+
+### Automatic handoff between models
+
+**Switch models in the same chat and ask what to do next.** For example, have DeepSeek review a bug, switch to Doubao and ask it to implement the proposed fix. Handoff is enabled by default. No manual export or separate summary request is needed. Completed notes survive a launcher restart.
+
+When switching between DeepSeek, Doubao, Cursor and Antigravity in the same chat, CodexMM can carry forward task excerpts, constraints, progress, recent messages and selected tool status. It uses the Codex thread ID, never a shared project or window name. Missing or conflicting thread IDs disable stored handoff for that request. Start a new chat for an independent task. The notes are selective and may be incomplete.
+
+Notes are plaintext under `.picker-profile/handoffs-v1`. Excerpts may contain sensitive information and can be sent to the provider you select. Set `CODEXMM_HANDOFF=0` in the launcher’s `.env` and restart to disable reading and writing. Deleting a chat in Codex does not automatically erase these files. To clear all handoff notes, exit CodexMM and remove only the `handoffs-v1` folder.
+
+### Long chats and provider errors
+
+This release fixes a missed Doubao retry when removing historical images leaves a large text replay that is rejected again. CodexMM now rebuilds the request from the original records and can carry the handoff notes into the smaller request. Recognized Antigravity quota notices no longer replace task progress.
 
 **Recovery after repeated input errors.** If a service rejects the original request and the first compatibility retry, CodexMM can rebuild a smaller request from the original messages. This also covers generic input errors when the first retry retained earlier images or converted tool results to text. The launcher log now includes the size of the rejected input in bytes (`inputBytes`).
 
@@ -14,7 +26,7 @@ CodexMM Launcher opens the official Codex desktop app with a separate local prof
 
 Image diagnostics now check the actual request and distinguish earlier images, current uploads and tool results. A retry can replace earlier images with placeholders while keeping current attachments. CodexMM makes at most two retries for these compatibility errors.
 
-Check **v0.3.5** on the startup screen, reopen the affected chat and send a short follow-up. Windows also shows the version in Model settings and the launcher log.
+Check **v0.3.6** on the startup screen, reopen the affected chat and send a short follow-up. Windows also shows the version in Model settings and the launcher log.
 
 ### Upgrading on Windows
 
@@ -41,7 +53,7 @@ Install the official desktop app first. CodexMM includes neither the official ap
 - Find `.env`, `.picker-profile` and `launcher.log` in `~/Library/Application Support/CodexMM` on macOS or `~/.local/share/codexmm` on Linux. Keep the plaintext keys private. If detection fails, set `CODEXMM_DESKTOP` to the absolute path of the official executable.
 - To uninstall, move the Mac app to Trash or run `sudo apt remove codexmm` or `sudo dnf remove codexmm`. Personal data stays in the directory above.
 
-[Read the v0.3.5 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.5)
+[Read the v0.3.6 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.6)
 
 ## Windows uninstall and troubleshooting
 

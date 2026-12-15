@@ -23,6 +23,7 @@ PACKAGE_FILES = (
     'codex-windows.mjs',
     'platform.mjs',
     'codex-responses.mjs',
+    'handoff.mjs',
     'desktop-live.mjs',
     'desktop-settings.mjs',
     'agent-providers.mjs',
