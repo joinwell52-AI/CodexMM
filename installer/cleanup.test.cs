@@ -38,13 +38,21 @@ class CleanupTest {
             Thread.Sleep(500);
             var ids=Cleanup.Running(root).Select(p=>p.Id).OrderBy(id=>id);
             Check(ids.SequenceEqual(processes.Take(3).Select(p=>p.Id).OrderBy(id=>id)),"only this launcher, gateway and exact profile");
-            Check(!Cleanup.Stop(root,true,s=>true) && !Cleanup.Stop(root,false,s=>false),"silent and cancelled requests do not force close");
+            Check(!Cleanup.PrepareUpgrade(root,true,s=>true) && !Cleanup.PrepareUpgrade(root,false,s=>false),"silent and cancelled upgrades do not force close");
             Check(processes.All(p=>!p.HasExited),"all processes alive after cancellation");
-            Check(Cleanup.Stop(root,false,s=>true),"confirmed shutdown without reboot");
+            int prompts=0;
+            Check(Cleanup.Stop(root,false,s=>{prompts++;return true;}) && prompts==2,"confirmed shutdown without reboot");
             Check(processes.Skip(3).All(p=>!p.HasExited),"unrelated processes are still running");
         }finally{
             foreach(var p in processes)using(p){if(!p.HasExited){p.Kill();p.WaitForExit();}}
         }
+        using(File.Open(launcher,FileMode.Open,FileAccess.Read,FileShare.None)){
+            bool blocked=false;
+            try{Cleanup.PrepareUpgrade(root,true,s=>false);}catch(IOException){blocked=true;}
+            Check(blocked,"external file lock blocks upgrade");
+        }
+        Check(Cleanup.PrepareUpgrade(root,true,s=>false) && File.ReadAllText(key)=="fixture" &&
+            File.Exists(Path.Combine(root,@".picker-profile\fixture")),"upgrade retry preserves settings and chats");
         string deep=@"\\?\"+Path.Combine(root,".picker-profile");
         for(int i=0;i<3;i++){
             deep+="\\"+new string('x',100);

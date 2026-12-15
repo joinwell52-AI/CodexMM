@@ -9,7 +9,7 @@ using System.Threading;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.3.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.3.2.0")]
 internal static class Cleanup {
     const string Pending=".codexmm-cleanup-pending";
     static string T(string zh,string en) {return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?zh:en;}
@@ -185,11 +185,29 @@ internal static class Cleanup {
         if(purge)File.Delete(pending);
         if(standalone && !Directory.EnumerateFileSystemEntries(root).Any())Directory.Delete(root,false);
     }
+    internal static bool PrepareUpgrade(string root,bool silent,Func<string,bool> confirm){
+        Validate(root);
+        if(!Stop(root,silent,confirm))return false;
+        // Probe without truncating. A lock held by another session must not
+        // allow Setup to start replacing files after only a partial shutdown.
+        foreach(var name in new[]{"Start-CodexMM.exe",@"runtime\node.exe","CodexMM-Cleanup.exe"}){
+            var path=At(root,name);
+            if(!File.Exists(path))continue;
+            if(Linked(path))throw new IOException(path);
+            using(File.Open(path,FileMode.Open,FileAccess.Write,FileShare.ReadWrite|FileShare.Delete)){}
+        }
+        return true;
+    }
     [STAThread] static int Main(string[] args){
         Application.EnableVisualStyles();
         bool silent=args.Contains("--silent");
         try{
             bool standalone=args.Length==0;
+            if(!standalone && args[0]=="--upgrade"){
+                if(args.Length<2 || args.Length>3 || (args.Length==3 && args[2]!="--silent") ||
+                   !Path.IsPathRooted(args[1]))return 2;
+                return PrepareUpgrade(new DirectoryInfo(args[1]).FullName,silent,Ask)?0:2;
+            }
             string root=AppDomain.CurrentDomain.BaseDirectory;
             if(standalone){
                 using(var dialog=new FolderBrowserDialog()){

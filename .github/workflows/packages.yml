@@ -46,6 +46,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Test compile failed' }
           .\test.exe --test
           if ($LASTEXITCODE) { throw 'Cleanup tests failed' }
+          python installer/test-upgrade.py dist/CodexMM-Launcher-Setup.exe test.exe
+          if ($LASTEXITCODE) { throw 'Upgrade tests failed' }
           $p = Start-Process .\dist\CodexMM-Launcher-Setup.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode) { throw 'Installation failed' }
           $app = "$env:LOCALAPPDATA\Programs\CodexMM Launcher"

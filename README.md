@@ -1,18 +1,18 @@
-**English** · [简体中文](docs/guide.zh-CN.md) · [Windows installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Standalone cleanup tool](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
+**English** · [简体中文](docs/guide.zh-CN.md) · [Windows installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.3.1
+# CodexMM Launcher v0.3.2
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
 
-## What's new in v0.3.1 · December 15, 2026
+## What's new in v0.3.2 · December 15, 2026
 
-- CodexMM now passes the saved desktop language at launch. New profiles on Simplified Chinese systems default to Simplified Chinese.
-- Normal launches use your network settings and preserve configured proxies. Local gateway traffic bypasses the proxy.
-- If an older instance is still running, the launcher warns you that new settings require a full restart.
+**Windows Setup now checks for a running CodexMM before replacing files.** Save your work and run Setup in the existing installation directory. Setup asks before closing that installation's processes. If they stay open, it asks again before forcing them to exit, which can discard unsaved work.
 
-**Before upgrading**, save your work and quit the CodexMM window using **File → Quit** or **Exit**. Closing the window may leave the old process running. Install the new version in the same location and reopen CodexMM to keep your settings and chats.
+If you decline or the files are still locked, quit the old instance completely and retry. Do not skip locked files. Silent upgrades stop without forcing processes to close. Upgrades preserve credentials, settings and chats. No separate cleanup download or uninstall is needed.
+
+The macOS and Linux previews share this release number. The new upgrade check is specific to Windows.
 
 ## One release for three platforms
 
@@ -20,7 +20,7 @@ Install the official desktop app first. CodexMM includes neither the official ap
 
 | Platform | Download | Installation |
 | --- | --- | --- |
-| Windows x64 | [Setup](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Cleanup](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe) | Run Setup and double-click CodexMM. |
+| Windows x64 | [Setup](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) | Run Setup and double-click CodexMM. |
 | macOS Apple silicon (preview) | [DMG](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-macOS-arm64.dmg) | Drag CodexMM to Applications. The app is ad-hoc signed and has no Apple notarization. Gatekeeper may block it. |
 | Ubuntu / Debian x64 (preview) | [DEB](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Linux-amd64.deb) | Run `sudo apt install ./CodexMM-Linux-amd64.deb` in Downloads. |
 | Fedora x64 (preview) | [RPM](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Linux-x86_64.rpm) | Run `sudo dnf install ./CodexMM-Linux-x86_64.rpm` in Downloads. |
@@ -32,13 +32,13 @@ Install the official desktop app first. CodexMM includes neither the official ap
 - Find `.env`, `.picker-profile` and `launcher.log` in `~/Library/Application Support/CodexMM` on macOS or `~/.local/share/codexmm` on Linux. Keep the plaintext keys private. If detection fails, set `CODEXMM_DESKTOP` to the absolute path of the official executable.
 - To uninstall, move the Mac app to Trash or run `sudo apt remove codexmm` or `sudo dnf remove codexmm`. Personal data stays in the directory above.
 
-[Read the v0.3.1 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.1)
+[Read the v0.3.2 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.2)
 
-## Windows installation and cleanup
+## Windows uninstall and troubleshooting
 
 - **Fixed incomplete personal data removal.** If you choose to erase personal data, the uninstaller removes and verifies `.env` and `.picker-profile` separately, including paths longer than 260 characters. If a file is locked, close the app using it and click Retry. Silent uninstall keeps personal data.
 - **CodexMM-Launcher-Setup.exe** installs or upgrades CodexMM. The uninstaller checks for running processes associated with this installation and asks before forcing them to close.
-- **CodexMM-Cleanup.exe** runs independently after a previous uninstall. Save it outside the old installation folder, run it and select the leftover CodexMM folder. If the app is still installed, uninstall it in Windows first.
+- [Standalone cleanup tool](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe) runs independently after a previous uninstall. Save it outside the old installation folder, run it and select the leftover CodexMM folder. If the app is still installed, uninstall it in Windows first.
 - **Choose No at the personal data prompt** to keep API keys, settings and chat history. Choosing Yes permanently deletes them.
 
 ## Windows startup and settings

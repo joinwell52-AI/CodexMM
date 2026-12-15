@@ -1,18 +1,18 @@
-**简体中文** · [English](../README.md) · [Windows 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [独立清理工具](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
+**简体中文** · [English](../README.md) · [Windows 安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [Releases](https://github.com/joinwell52-AI/CodexMM/releases)
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.3.1
+# Codex多模型启动器 v0.3.2
 
 **CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
 
-## v0.3.1 更新内容 · 2026 年 12 月 15 日
+## v0.3.2 更新内容 · 2026 年 12 月 15 日
 
-- 启动时读取并传递已保存的界面语言。简体中文系统新建配置时默认使用简体中文。
-- 移除正常启动时强制设置的无效代理，沿用用户的网络和代理设置，本地网关直连。
-- 检测到旧实例仍在后台运行时，提示完全退出后再启动，让新设置生效。
+**Windows 覆盖升级前会检查正在运行的 CodexMM。** 请先保存工作，直接在原安装目录运行新版安装包。安装程序会在替换文件前询问是否关闭该目录的旧实例。如果进程仍在运行，强制结束前会再次确认。强制结束可能丢失未保存的工作。
 
-**升级前请先保存工作**，在 CodexMM 独立窗口选择 **File → Quit 或 Exit（退出）**。只点右上角的 × 可能仍会驻留后台。在原位置安装新版并重新打开，即可沿用配置和聊天记录。
+取消关闭或文件仍被占用时，升级会暂停。请完全退出旧实例后重试，遇到文件替换报错不要选择「跳过」。静默升级遇到占用会停止，不会强制结束进程。升级保留密钥、配置和聊天记录，无需先卸载或另下清理工具。
+
+macOS 和 Linux 同步更新版本号，本次进程检查仅适用于 Windows。
 
 ## 三个平台，一个版本号
 
@@ -20,7 +20,7 @@
 
 | 系统 | 下载 | 安装 |
 | --- | --- | --- |
-| Windows x64 | [安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) · [独立清理工具](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe) | 运行安装包，双击桌面上的 CodexMM。 |
+| Windows x64 | [安装包](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) | 运行安装包，双击桌面上的 CodexMM。 |
 | macOS · Apple 芯片（预览） | [DMG](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-macOS-arm64.dmg) | 打开磁盘映像，将 CodexMM 拖到「应用程序」。仅有本地签名，未经 Apple 公证，系统可能阻止打开。 |
 | Ubuntu / Debian x64（预览） | [DEB](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Linux-amd64.deb) | 在下载目录运行 `sudo apt install ./CodexMM-Linux-amd64.deb`。 |
 | Fedora x64（预览） | [RPM](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Linux-x86_64.rpm) | 在下载目录运行 `sudo dnf install ./CodexMM-Linux-x86_64.rpm`。 |
@@ -32,13 +32,13 @@
 - macOS 数据目录是 `~/Library/Application Support/CodexMM`，Linux 是 `~/.local/share/codexmm`。其中的 `.env` 含明文密钥，请勿分享。找不到官方应用时，在其中设置 `CODEXMM_DESKTOP` 为可执行文件绝对路径。日志位于同目录的 `launcher.log`。
 - 卸载时将 Mac 应用移到废纸篓，或运行 `sudo apt remove codexmm` / `sudo dnf remove codexmm`。这会保留个人数据。
 
-[查看 v0.3.1 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.1)
+[查看 v0.3.2 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.2)
 
-## Windows 安装和卸载
+## Windows 卸载与故障排除
 
 - **修复彻底卸载残留。** 选择删除个人数据后，卸载程序会分别清除并核对 `.env` 和 `.picker-profile`，支持超过 260 个字符的深层路径。如果有文件被占用，关闭占用它的程序后点击「重试」。静默卸载仍保留个人数据。
 - **CodexMM-Launcher-Setup.exe** 用于安装或升级。卸载时会检查本安装目录的进程，先请求正常退出，强制结束前会再次确认。
-- **CodexMM-Cleanup.exe** 用于旧版卸载后的残留清理。把工具下载到原安装目录以外，运行后选择残留的 CodexMM 文件夹，无需重装。如果仍在 Windows「已安装的应用」中，请先正常卸载。
+- [独立清理工具](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Cleanup.exe) 用于旧版卸载后的残留清理。把工具下载到原安装目录以外，运行后选择残留的 CodexMM 文件夹，无需重装。如果仍在 Windows「已安装的应用」中，请先正常卸载。
 - **询问是否永久删除个人数据时，选「否」保留密钥、配置和聊天记录。** 选「是」将永久删除这些数据。
 
 ## Windows 启动与配置

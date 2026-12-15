@@ -1,9 +1,9 @@
 [Setup]
 AppId={{E1F98B12-C042-4FC1-9D14-4F4E561610C4}
 AppName=CodexMM Launcher
-AppVerName={cm:ProductTitle} 0.3.1
-AppVersion=0.3.1
-VersionInfoVersion=0.3.1.0
+AppVerName={cm:ProductTitle} 0.3.2
+AppVersion=0.3.2
+VersionInfoVersion=0.3.2.0
 AppPublisher=joinwell52-AI
 AppPublisherURL=https://github.com/joinwell52-AI/CodexMM
 DefaultDirName={localappdata}\Programs\CodexMM Launcher
@@ -31,6 +31,8 @@ Name: "zhcn"; MessagesFile: "{#ChineseMessages}"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
+zhcn.UpgradeBlocked=升级已暂停，尚未替换文件。请保存工作并完全退出此目录的 CodexMM，再点重试。若仍失败，请检查文件占用和写入权限。
+en.UpgradeBlocked=Upgrade paused before replacing files. Save your work, quit this installation of CodexMM completely and retry. If this persists, check file locks and write access.
 zhcn.ProductTitle=Codex多模型启动器（CodexMM Launcher）
 en.ProductTitle=CodexMM Launcher
 zhcn.EditEnv=编辑 .env
@@ -50,6 +52,7 @@ en.GuideFilename=Quick-Start.en.txt
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
+Source: "{#Payload}\CodexMM-Cleanup.exe"; DestDir: "{tmp}"; DestName: "CodexMM-Preflight.exe"; Flags: dontcopy
 Source: "{#Payload}\*"; DestDir: "{app}"; Excludes: "\runtime\node.exe"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Payload}\runtime\node.exe"; DestDir: "{app}\runtime"
 Source: "{#Payload}\.env.example"; DestDir: "{app}"; DestName: ".env"; Flags: onlyifdoesntexist uninsneveruninstall
@@ -69,6 +72,31 @@ Name: "{autoprograms}\CodexMM\{cm:QuickStart}"; Filename: "{app}\{cm:GuideFilena
 Name: "{autodesktop}\CodexMM"; Filename: "{app}\Start-CodexMM.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CodexMM-classic.ico"; Tasks: desktopicon
 
 [Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Target, Helper, Params: String;
+  Code: Integer;
+begin
+  Result := '';
+  Target := ExpandConstant('{app}');
+  if not FileExists(Target + '\Start-CodexMM.exe') and
+     not FileExists(Target + '\codex-windows.mjs') then Exit;
+
+  { Use the bundled helper even when the previous version predates it. }
+  Helper := ExpandConstant('{tmp}\CodexMM-Preflight.exe');
+  if not FileExists(Helper) then ExtractTemporaryFile('CodexMM-Preflight.exe');
+  Params := '--upgrade "' + Target + '"';
+  if WizardSilent then Params := Params + ' --silent';
+  if Exec(Helper, Params, ExpandConstant('{tmp}'), SW_SHOWNORMAL,
+          ewWaitUntilTerminated, Code) then
+    if Code = 0 then begin
+      Log('CodexMM upgrade preflight passed');
+      Exit;
+    end;
+  Log('CodexMM upgrade preflight stopped: ' + IntToStr(Code));
+  Result := CustomMessage('UpgradeBlocked');
+end;
+
 function RunCleanup(Mode: String): Boolean;
 var
   Code: Integer;
