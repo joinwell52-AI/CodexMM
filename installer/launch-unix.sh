@@ -22,9 +22,9 @@ case "$lang" in
   *) msg="Use DeepSeek, Doubao, Cursor or a signed-in Antigravity account in a separate Codex window. Configure .env on first use, save it and reopen CodexMM."; edit="Configure"; start="Start"; stop="Cancel"; failed="Check the official desktop installation and provider settings. Log:" ;;
 esac
 if [ "$mac" = 1 ]; then
-  choice=$(osascript -e "button returned of (display dialog \"$msg\" with title \"CodexMM\" buttons {\"$stop\",\"$edit\",\"$start\"} default button 3 cancel button 1)") || exit 0
+  choice=$(osascript -e "button returned of (display dialog \"$msg\" with title \"CodexMM v@APP_VERSION@\" buttons {\"$stop\",\"$edit\",\"$start\"} default button 3 cancel button 1)") || exit 0
 else
-  choice=$(zenity --question --title=CodexMM --text="$msg" --ok-label="$start" --cancel-label="$stop" --extra-button="$edit") || [ "$choice" = "$edit" ] || exit 0
+  choice=$(zenity --question --title="CodexMM v@APP_VERSION@" --text="$msg" --ok-label="$start" --cancel-label="$stop" --extra-button="$edit") || [ "$choice" = "$edit" ] || exit 0
 fi
 if [ "$choice" = "$edit" ]; then
   if [ "$mac" = 1 ]; then exec open -e "$cfg"; else exec xdg-open "$cfg"; fi

@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -59,6 +60,16 @@ def build_icon(source, target):
     canvas.save(target, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 
 
+def launcher_version_source(installer, build):
+    setup = (installer / 'codex-multimodel.iss').read_text(encoding='utf-8-sig')
+    match = re.search(r'(?m)^AppVersion=(\d+\.\d+\.\d+)$', setup)
+    if not match:
+        raise ValueError('Expected AppVersion=major.minor.patch in Windows setup')
+    source = build / 'LauncherVersion.cs'
+    source.write_text(f'[assembly: System.Reflection.AssemblyVersion("{match[1]}.0")]\n', encoding='ascii')
+    return source
+
+
 def build_installer(upstream, output_dir, iscc, chinese_messages):
     installer = ROOT / 'installer'
     with TemporaryDirectory(prefix='codex-multimodel-setup-') as build_dir:
@@ -77,7 +88,8 @@ def build_installer(upstream, output_dir, iscc, chinese_messages):
         csc = Path(os.environ['SystemRoot']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
         subprocess.run([str(csc), '/nologo', '/target:winexe', '/optimize+', '/codepage:65001',
                         '/reference:System.Windows.Forms.dll', f'/win32icon:{icon_path}',
-                        f'/out:{payload / "Start-CodexMM.exe"}', str(installer / 'launcher.cs')], check=True)
+                        f'/out:{payload / "Start-CodexMM.exe"}', str(installer / 'launcher.cs'),
+                        str(launcher_version_source(installer, build))], check=True)
 
         cleanup = payload / 'CodexMM-Cleanup.exe'
         subprocess.run([str(csc), '/nologo', '/target:winexe', '/optimize+', '/codepage:65001',

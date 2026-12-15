@@ -9,8 +9,8 @@ import {tmpdir} from 'node:os';
 import {promisify} from 'node:util';
 import {setTimeout as delay} from 'node:timers/promises';
 import {parseEnv} from 'node:util';
-import {discoverDesktopProviders, loadDesktopProviders, upstreamRequest, summarize, reasoningCatalog, chatOptions} from './real-responses.mjs';
-import {prepareCodexRequest, relayCodexStream} from './codex-responses.mjs';
+import {discoverDesktopProviders, loadDesktopProviders, upstreamRequest, summarize, reasoningCatalog} from './real-responses.mjs';
+import {prepareCodexRequest, relayCodexStream, requestChat} from './codex-responses.mjs';
 import {AgentRouteError, agentPrompt, loadAgentProviders, readAgentToolRequests, sendAgentResponse} from './agent-providers.mjs';
 
 const desktop = process.argv[2];
@@ -224,18 +224,24 @@ const server = createServer(async (req,res) => {
       return;
     }
     if (persistent && chat && req.headers['x-picker-lab-probe'] !== '1') {
-      const {input,tools,wrapPatch,destinations,instructions} = prepareCodexRequest(body,provider,{useWeixinQueue:true});
+      const prepared = prepareCodexRequest(body,provider,{useWeixinQueue:true});
+      const {input,wrapPatch,destinations} = prepared;
       const disconnected = new AbortController();
       res.once('close', () => disconnected.abort());
       const signal = disconnected.signal;
-      const upstream = await upstreamRequest(provider,input,body.max_output_tokens,{
-        ...chatOptions(provider,body), instructions, ...(tools.length ? {tools, tool_choice:'auto'} : {})
-      },signal);
+      const {upstream,failures} = await requestChat(provider,body,prepared,signal);
+      for (const [index,result] of failures.entries()) {
+        console.log(JSON.stringify({mode:'codex',provider:provider.provider,requestedModel:provider.model,
+          attempt:index+1,historyRetry:index===0 && (upstream.ok || failures.length>1),...result}));
+      }
       if (!upstream.ok) {
-        const {result} = await summarize(upstream);
-        console.log(JSON.stringify({mode:'codex',provider:provider.provider,requestedModel:provider.model,...result}));
+        const result = failures.at(-1);
+        const hint = {context:'上下文过长，请压缩当前对话或切换到支持更长上下文的模型。',
+          image:'图片输入被拒绝，请检查图片格式或选择支持图片的模型。',
+          invalid_input:'请求参数被拒绝，请检查启动日志。',
+          history:'对话请求格式被拒绝，请检查启动日志。',provider:'模型服务拒绝了请求。'}[result.reason];
         res.writeHead(upstream.status,{'Content-Type':'application/json'}).end(JSON.stringify({error:{
-          message:'Provider rejected the Codex request', code:result.errorCode,
+          message:[provider.provider,'HTTP '+upstream.status,result.errorCode,result.errorType,result.field,hint].filter(Boolean).join(' · '), code:result.errorCode,
         }}));
         return;
       }

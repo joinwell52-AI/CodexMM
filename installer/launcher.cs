@@ -10,6 +10,7 @@ using System.Text.RegularExpressions;
 
 internal static class Launcher
 {
+    private static readonly string VersionLabel = "v" + typeof(Launcher).Assembly.GetName().Version.ToString(3);
     private static bool Chinese { get { return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh"; } }
 
     [STAThread]
@@ -49,7 +50,7 @@ internal static class Launcher
             using (var process = new Process { StartInfo = start })
             {
                 log.AutoFlush = true;
-                log.WriteLine("[" + DateTimeOffset.Now.ToString("O") + "] CodexMM Launcher");
+                log.WriteLine("[" + DateTimeOffset.Now.ToString("O") + "] CodexMM Launcher " + VersionLabel);
                 process.OutputDataReceived += (sender, output) => {
                     if (output.Data != null) lock (sync) log.WriteLine(output.Data);
                 };
@@ -200,8 +201,10 @@ internal static class Launcher
             form.BackColor=Color.White;
             form.ForeColor=ink;
             form.Controls.Add(new PictureBox {Left=28,Top=25,Width=48,Height=48,Image=new Icon(form.Icon,48,48).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom});
-            form.Controls.Add(new Label {Left=87,Top=28,Width=500,Height=43,Font=new Font(form.Font.FontFamily,17,FontStyle.Bold),
+            form.Controls.Add(new Label {Left=87,Top=28,Width=365,Height=43,Font=new Font(form.Font.FontFamily,17,FontStyle.Bold),
                 Text=T("Codex 多模型启动器","CodexMM Launcher")});
+            form.Controls.Add(new Label {Left=452,Top=25,Width=136,Height=48,ForeColor=muted,
+                TextAlign=ContentAlignment.MiddleRight,Text=VersionLabel});
             form.Controls.Add(new Label {Left=28,Top=90,Width=560,Height=56,ForeColor=muted,
                 Text=T("用独立配置打开官方 Codex。配置一家服务即可启动，进入聊天后点击输入框旁的模型名称切换模型。","Open Codex with a separate profile. Set up one provider, then use the model picker beside the chat box to switch models.")});
             for(int i=0;i<4;i++){
@@ -254,7 +257,7 @@ internal static class Launcher
             T("请先登录 Antigravity CLI。默认安装位置可留空。", "Sign in to Antigravity CLI first. Leave blank for the default path.")
         };
         using (var form = new Form()) {
-            form.Text = T("CodexMM  ·  模型设置","CodexMM  ·  Model settings");
+            form.Text = "CodexMM " + VersionLabel + T("  ·  模型设置","  ·  Model settings");
             form.Font = new Font("Microsoft YaHei UI", 10);
             form.AutoScaleMode = AutoScaleMode.Dpi;
             form.AutoScaleDimensions = new SizeF(96,96);

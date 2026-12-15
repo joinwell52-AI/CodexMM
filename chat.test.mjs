@@ -28,7 +28,7 @@ test('independent provider configuration and incomplete Ark credentials', () => 
   assert.deepEqual(names({...ark,DEEPSEEK_API_KEY:'key'}),['DEEPSEEK','ARK']);
   assert.deepEqual(names({...ark,ARK_SECRET_ACCESS_KEY:' '}),[]);
 });
-import {prepareCodexRequest} from './codex-responses.mjs';
+import {prepareCodexRequest, requestChat} from './codex-responses.mjs';
 
 test('desktop reasoning defaults and explicit overrides', () => {
   for (const prefix of ['DEEPSEEK','ARK']) {
@@ -58,4 +58,94 @@ test('forward host functions and long results without duplicating Queue actions'
   const result = prepareCodexRequest({input,tools},{},{useWeixinQueue:true});
   assert.deepEqual(result.tools,[tools[0]]);
   assert.equal(result.input[1].output,output);
+});
+
+const turn = (role,text) => ({type:'message',role,content:[{type:'input_text',text}]});
+const tool = {type:'function',name:'lookup'};
+const lookup = output => [{type:'function_call',call_id:'1',name:'lookup',arguments:'{}'},
+  {type:'function_call_output',call_id:'1',output}];
+
+test('switching models preserves text and matches repeated call IDs without mutating stored history', () => {
+  const body = {tools:[tool],input:[turn('user','one'),...lookup('red'),turn('assistant','first'),
+    turn('user','two'),...lookup('blue'),turn('user','three')]};
+  const original = structuredClone(body);
+  for (const prefix of ['ARK','DEEPSEEK','ARK','DEEPSEEK']) {
+    const {input} = prepareCodexRequest(body,{prefix});
+    assert.equal(input[3].content[0].type,'output_text');
+    assert.equal(input[1].call_id,input[2].call_id);
+    assert.equal(input[5].call_id,input[6].call_id);
+    assert.notEqual(input[1].call_id,input[5].call_id);
+    assert.deepEqual(input.filter(i=>i.output).map(i=>i.output),['red','blue']);
+    assert.deepEqual(body,original);
+  }
+});
+
+test('rejected history retries once on the same model and preserves current tools and messages', async t => {
+  const requests = [];
+  t.mock.method(globalThis,'fetch',(_,options) => {
+    requests.push(JSON.parse(options.body));
+    return requests.length === 1 ? Response.json({error:{message:'invalid function_call secret-data'}},{status:400}) : new Response('ok');
+  });
+  const provider = {prefix:'DEEPSEEK',model:'flash'};
+  const body = {tools:[tool],input:[turn('user','remember'),...lookup('old value'),turn('assistant','ok'),
+    turn('user','recall'),...lookup('current')]};
+  const {upstream,failures} = await requestChat(provider,body,prepareCodexRequest(body,provider),new AbortController().signal);
+  assert.ok(upstream.ok);
+  assert.equal(requests.length,2);
+  assert.equal(requests[1].model,'flash');
+  assert.equal(requests[1].input[0].content,'remember');
+  assert.match(requests[1].input[1].content,/old value/);
+  assert.equal(requests[1].input[2].content,'ok');
+  assert.deepEqual(requests[1].input.slice(-3),requests[0].input.slice(-3));
+  assert.deepEqual(requests[1].tools,requests[0].tools);
+  assert.doesNotMatch(JSON.stringify(failures),/secret-data/);
+});
+
+test('observed Ark and DeepSeek HTTP 400 codes allow one history retry without logging user data', async t => {
+  const body = {tools:[tool],input:[turn('user','one'),...lookup('private result'),turn('user','two')]};
+  for (const [prefix,code,type] of [['ARK','InvalidParameter','BadRequest'],['DEEPSEEK','invalid_request_error','invalid_request_error']]) {
+    const provider = {prefix};
+    const fetch = t.mock.method(globalThis,'fetch',()=>Response.json({error:{code,type,message:'private detail'}},{status:400}));
+    const {failures} = await requestChat(provider,body,prepareCodexRequest(body,provider));
+    assert.deepEqual(failures.map(f=>f.toolOutputs),[1,0]);
+    assert.doesNotMatch(JSON.stringify(failures),/private/);
+    fetch.mock.restore();
+  }
+  const fetch = t.mock.method(globalThis,'fetch',()=>Response.json({error:{code:'InvalidParameter',param:'reasoning.effort'}},{status:400}));
+  const {failures} = await requestChat({},body,prepareCodexRequest(body,{}));
+  assert.equal(fetch.mock.callCount(),1);
+  assert.equal(failures[0].field,'reasoning.effort');
+});
+
+test('image compatibility retry preserves current attachments and original chat', async t => {
+  const photo = {type:'input_image',image_url:'data:image/png;base64,YQ=='};
+  const old = turn('user','old caption'), current = turn('user','new caption');
+  old.content.push(photo);
+  current.content.push({...photo,image_url:'data:image/png;base64,Yg=='});
+  const body = {input:[old,turn('assistant','old description'),current]};
+  const provider = {prefix:'ARK',image:true};
+  const requests = [];
+  t.mock.method(globalThis,'fetch',(_,options) => {
+    requests.push(JSON.parse(options.body));
+    return Response.json({error:{message:'unsupported image'}},{status:400});
+  });
+  await requestChat(provider,body,prepareCodexRequest(body,provider));
+  assert.equal(requests.length,2);
+  assert.match(requests[1].input[0].content,/old caption/);
+  assert.doesNotMatch(JSON.stringify(requests[1]),/YQ==/);
+  assert.equal(requests[1].input[1].content,'old description');
+  assert.deepEqual(requests[1].input.at(-1),current);
+  assert.equal(old.content[1],photo);
+});
+
+test('no retries for credentials, quota, overlong context, transient or streamed responses', async t => {
+  const provider = {prefix:'ARK'};
+  const body = {input:[turn('user','old'),turn('user','new')]};
+  for (const [status,message,count] of [[401,'',1],[429,'',1],[400,'context length exceeded',1],
+    [502,'',1],[200,'',1],[422,'input[0]',2]]) {
+    const fetch = t.mock.method(globalThis,'fetch',()=>Response.json({error:{type:'invalid_request_error',message}},{status}));
+    await requestChat(provider,body,prepareCodexRequest(body,provider),new AbortController().signal);
+    assert.equal(fetch.mock.callCount(),count);
+    fetch.mock.restore();
+  }
 });

@@ -2,17 +2,22 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.3.2
+# CodexMM Launcher v0.3.3
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
 
-## What's new in v0.3.2 · December 15, 2026
+## What's new in v0.3.3 · December 15, 2026
+
+**Continue an existing chat after switching models.** CodexMM now pairs repeated tool IDs in order. When DeepSeek or Doubao rejects a request with a compatible HTTP 400 or 422 error, the launcher can retry once with earlier tool results represented as text. An image error may replace earlier images with placeholders for that retry. Your saved chat stays intact. This does not extend the model's context window.
+
+Check **v0.3.3** on the startup screen on all three platforms. Windows also shows it in Model settings and the launcher log.
+
+### Upgrading on Windows
 
 **Windows Setup now checks for a running CodexMM before replacing files.** Save your work and run Setup in the existing installation directory. Setup asks before closing that installation's processes. If they stay open, it asks again before forcing them to exit, which can discard unsaved work.
 
 If you decline or the files are still locked, quit the old instance completely and retry. Do not skip locked files. Silent upgrades stop without forcing processes to close. Upgrades preserve credentials, settings and chats. No separate cleanup download or uninstall is needed.
 
-The macOS and Linux previews share this release number. The new upgrade check is specific to Windows.
 
 ## One release for three platforms
 
@@ -32,7 +37,7 @@ Install the official desktop app first. CodexMM includes neither the official ap
 - Find `.env`, `.picker-profile` and `launcher.log` in `~/Library/Application Support/CodexMM` on macOS or `~/.local/share/codexmm` on Linux. Keep the plaintext keys private. If detection fails, set `CODEXMM_DESKTOP` to the absolute path of the official executable.
 - To uninstall, move the Mac app to Trash or run `sudo apt remove codexmm` or `sudo dnf remove codexmm`. Personal data stays in the directory above.
 
-[Read the v0.3.2 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.2)
+[Read the v0.3.3 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.3)
 
 ## Windows uninstall and troubleshooting
 

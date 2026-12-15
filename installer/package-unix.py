@@ -19,7 +19,8 @@ def run(*args):
 def payload(dest,entry,tmp):
     dest.mkdir(parents=True)
     entry.parent.mkdir(parents=True,exist_ok=True)
-    shutil.copyfile('installer/launch-unix.sh', entry)
+    script = Path('installer/launch-unix.sh').read_text(encoding='utf-8')
+    entry.write_text(script.replace('@APP_VERSION@', version), encoding='utf-8')
     entry.chmod(0o755)
     for f in ['.env.example','LICENSE','platform.mjs','codex-windows.mjs','desktop-live.mjs','desktop-settings.mjs',
               'real-responses.mjs','agent-providers.mjs','ark-activations.mjs','ark-picker-models.json',
