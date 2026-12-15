@@ -138,7 +138,87 @@ test('image compatibility retry preserves current attachments and original chat'
   assert.equal(old.content[1],photo);
 });
 
-test('no retries for credentials, quota, overlong context, transient or streamed responses', async t => {
+test('text-only request is not blamed for an image error without image parts', async t => {
+  t.mock.method(globalThis,'fetch',()=>Response.json({error:{code:'InvalidParameter',message:'image format'}},{status:400}));
+  const body = {input:[turn('user','text only')]};
+  const {failures} = await requestChat({},body,prepareCodexRequest(body,{}));
+  assert.equal(failures.length,1);
+  assert.equal(failures[0].images,0);
+  assert.equal(failures[0].reason,'invalid_input');
+});
+
+test('text follow-up can recover when a second rejection points to old tool images', async t => {
+  const photo = {type:'input_image',image_url:'data:image/png;base64,YQ=='};
+  const body = {tools:[tool],input:[turn('user','look'),...lookup([photo]),turn('assistant','red'),turn('user','continue')]};
+  const requests = [];
+  t.mock.method(globalThis,'fetch',(_,options)=>{
+    requests.push(JSON.parse(options.body));
+    if (requests.length === 3) return new Response('ok');
+    return Response.json({error:{code:'InvalidParameter',message:requests.length === 1 ? 'bad input' : 'invalid image'}},{status:400});
+  });
+  const {upstream,failures} = await requestChat({},body,prepareCodexRequest(body,{}));
+  assert.ok(upstream.ok);
+  assert.equal(failures[1].historyImages,1);
+  assert.equal(failures[1].currentImages,0);
+  assert.equal(failures[1].retryMode,'omit_history_images');
+  assert.doesNotMatch(JSON.stringify(requests[2]),/YQ==/);
+  assert.equal(requests[2].input.at(-1).content[0].text,'continue');
+  assert.equal(requests[2].input.at(-2).content,'red');
+});
+
+test('images returned by active tools do not count as uploads or disappear', async t => {
+  const body = {tools:[tool],input:[turn('user','inspect'),...lookup([{type:'input_image',image_url:'data:image/png;base64,YQ=='}])]};
+  t.mock.method(globalThis,'fetch',()=>Response.json({error:{message:'image format'}},{status:400}));
+  const {failures} = await requestChat({},body,prepareCodexRequest(body,{}));
+  assert.equal(failures.length,1);
+  assert.equal(failures[0].toolImages,1);
+  assert.equal(failures[0].currentImages,0);
+});
+
+test('context overflow after switching preserves questions, answers, current calls and original history', async t => {
+  const image = {type:'input_image',image_url:'data:image/png;base64,YQ=='};
+  const old = turn('user','remember OPAL-58'), current = turn('user','recall');
+  old.content.push(image);
+  current.content.push(image);
+  const body = {instructions:'rules',tools:[tool],input:[turn('system','rules'),old,
+    ...Array.from({length:270},()=>lookup('large result'.repeat(100))).flat(),
+    turn('assistant','OPAL-58 saved'),current,...lookup('current result')]};
+  const original = structuredClone(body);
+  const requests = [];
+  t.mock.method(globalThis,'fetch',(_,options)=>{
+    requests.push(JSON.parse(options.body));
+    return requests.length === 1 ? Response.json({error:{code:'invalid_request_error',
+      message:'maximum context length exceeded'}},{status:400}) : new Response('ok');
+  });
+  const provider = {prefix:'DEEPSEEK',model:'flash',image:true};
+  const {upstream,failures} = await requestChat(provider,body,prepareCodexRequest(body,provider));
+  assert.ok(upstream.ok);
+  assert.equal(failures[0].retryMode,'omit_old_tools');
+  assert.equal(failures[0].toolOutputs,271);
+  assert.deepEqual(requests[1].input.slice(-3),requests[0].input.slice(-3));
+  assert.equal(requests[1].instructions,'rules');
+  assert.deepEqual(requests[1].tools,requests[0].tools);
+  assert.equal(requests[1].input[1].content[0].text,'remember OPAL-58');
+  assert.equal(requests[1].input[2].content[0].text,'OPAL-58 saved');
+  assert.doesNotMatch(JSON.stringify(requests[1]),/large result/);
+  assert.deepEqual(body,original);
+});
+
+test('persistent overflow drops older complete turns only and stops after two retries', async t => {
+  const body = {tools:[tool],input:[turn('developer','rule'),turn('user','old'),...lookup('x'.repeat(2000)),
+    turn('assistant','y'.repeat(2000)),turn('user','recent'),turn('assistant','answer'),turn('user','now')]};
+  const requests = [];
+  t.mock.method(globalThis,'fetch',(_,options)=>{
+    requests.push(JSON.parse(options.body));
+    return Response.json({error:{code:'context_length_exceeded'}},{status:400});
+  });
+  const {failures} = await requestChat({},body,prepareCodexRequest(body,{}));
+  assert.deepEqual(failures.map(f=>f.retryMode),['omit_old_tools','recent_turns',undefined]);
+  assert.deepEqual(requests[2].input.filter(i=>Array.isArray(i.content)).map(i=>i.content[0].text),
+    ['rule','recent','answer','now']);
+});
+
+test('no retries for credentials, quota, irreducible context, transient or streamed responses', async t => {
   const provider = {prefix:'ARK'};
   const body = {input:[turn('user','old'),turn('user','new')]};
   for (const [status,message,count] of [[401,'',1],[429,'',1],[400,'context length exceeded',1],

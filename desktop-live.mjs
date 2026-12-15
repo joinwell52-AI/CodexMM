@@ -232,16 +232,19 @@ const server = createServer(async (req,res) => {
       const {upstream,failures} = await requestChat(provider,body,prepared,signal);
       for (const [index,result] of failures.entries()) {
         console.log(JSON.stringify({mode:'codex',provider:provider.provider,requestedModel:provider.model,
-          attempt:index+1,historyRetry:index===0 && (upstream.ok || failures.length>1),...result}));
+          attempt:index+1,historyRetry:!!result.retryMode,...result}));
       }
       if (!upstream.ok) {
         const result = failures.at(-1);
-        const hint = {context:'上下文过长，请压缩当前对话或切换到支持更长上下文的模型。',
-          image:'图片输入被拒绝，请检查图片格式或选择支持图片的模型。',
+        const hint = {context:'请求仍超过模型的上下文上限。请缩短本轮输入、减少附件或切换到支持更长上下文的模型。',
+          image:result.currentImages ? '请求含本轮图片，请检查图片格式或切换模型。'
+            : result.toolImages ? '本轮工具返回了图片，模型服务拒绝了含图请求。'
+            : result.historyImages ? '历史记录中含有图片，模型服务拒绝了含图请求。'
+            : '请求中的上下文含有图片，模型服务拒绝了含图请求。',
           invalid_input:'请求参数被拒绝，请检查启动日志。',
           history:'对话请求格式被拒绝，请检查启动日志。',provider:'模型服务拒绝了请求。'}[result.reason];
         res.writeHead(upstream.status,{'Content-Type':'application/json'}).end(JSON.stringify({error:{
-          message:[provider.provider,'HTTP '+upstream.status,result.errorCode,result.errorType,result.field,hint].filter(Boolean).join(' · '), code:result.errorCode,
+          message:[...new Set([provider.provider,'HTTP '+upstream.status,result.errorCode,result.errorType,result.field,hint].filter(Boolean))].join(' · '), code:result.errorCode,
         }}));
         return;
       }

@@ -102,12 +102,28 @@ export function prepareCodexRequest(body, provider, {useWeixinQueue = false} = {
   return {input, tools, wrapPatch, destinations, instructions:typeof body.instructions === 'string' ? body.instructions : undefined};
 }
 
-function rejection(result,error) {
+function imageCounts(input) {
+  const boundary = input.findLastIndex(item => item.role === 'user');
+  const counts = {images:0,historyImages:0,currentImages:0,toolImages:0,otherImages:0};
+  input.forEach((item,i) => {
+    const parts = item.content ?? item.output;
+    if (!Array.isArray(parts)) return;
+    const n = parts.filter(p => p.type === 'input_image').length;
+    counts.images += n;
+    if (i < boundary) counts.historyImages += n;
+    else if (item.type === 'function_call_output') counts.toolImages += n;
+    else if (item.role === 'user') counts.currentImages += n;
+    else counts.otherImages += n;
+  });
+  return counts;
+}
+
+function rejection(result,error,counts) {
   // Classify locally. The provider's raw message may contain private input.
   const hint = [result.errorCode,result.errorType,error?.param,error?.message].join(' ');
   if (result.httpStatus === 413 || /context.{0,20}(length|limit|window|exceed)|too many tokens|input.{0,10}too long|上下文过长/i.test(hint)) return 'context';
   if (/api.key|authenticat|permission|balance|quota|rate.limit|model.not.found|tools\[|tool_choice|max_output_tokens/i.test(hint)) return 'provider';
-  if (/image|vision|图片/i.test(hint)) return 'image';
+  if (counts.images && /image|(?:^|[^a-z])vision(?:[^a-z]|$)|图片|图像/i.test(hint)) return 'image';
   if (/input\[|messages?\[|tool.call|function.call|call_id|reasoning_content|output_text|input_text|history/i.test(hint)) return 'history';
   if (['InvalidParameter','invalid_request_error'].includes(result.errorCode) ||
       result.errorType === 'invalid_request_error') return 'invalid_input';
@@ -146,6 +162,39 @@ function portableHistory(input,reason) {
     return [...converted,...input.slice(boundary)];
 }
 
+// Only reduce the outgoing copy after an explicit length rejection. Never
+// separate current calls from their results, or discard developer instructions.
+function shorterHistory(input,compactText) {
+  const isPrompt = item => item.role === 'user' &&
+    !/^\s*<(?:environment_context|user_instructions|permissions|system|system-reminder)\b/i.test(
+      typeof item.content === 'string' ? item.content : item.content?.[0]?.text ?? '');
+  const boundary = input.findLastIndex(isPrompt);
+  if (boundary < 1) return;
+  const earlier = input.slice(0,boundary);
+  const keep = item => ['developer','system'].includes(item.role) || (item.role === 'user' && !isPrompt(item));
+  const notice = {type:'message',role:'developer',content:
+    'Some older tool records, attachments or messages were omitted to fit the context. Do not repeat actions based on missing results. Ask if essential details are missing.'};
+  const history = earlier.flatMap(item => {
+    if (keep(item)) return [item];
+    if (item.type === 'function_call' || item.type === 'function_call_output') return [];
+    if (!Array.isArray(item.content)) return [item];
+    const content = item.content.map(part => part.type === 'input_image'
+      ? {type:'input_text',text:'[Earlier image omitted]'} : part);
+    return [{...item,content}];
+  });
+  let retained = history;
+  if (compactText) {
+    // Keep a contiguous suffix of whole turns, never a detached answer.
+    const turns = history.filter(isPrompt);
+    if (turns.length < 2) return;
+    const start = history.indexOf(turns[Math.ceil(turns.length/2)]);
+    retained = history.filter((item,i) => i >= start || keep(item));
+  }
+  const next = [...retained,notice];
+  if (Buffer.byteLength(JSON.stringify(next)) >= Buffer.byteLength(JSON.stringify(earlier))) return;
+  return [...next,...input.slice(boundary)];
+}
+
 export async function requestChat(provider,body,prepared,signal) {
   const {input,tools,instructions} = prepared;
   const options = {...chatOptions(provider,body),instructions,...(tools.length ? {tools,tool_choice:'auto'} : {})};
@@ -153,25 +202,34 @@ export async function requestChat(provider,body,prepared,signal) {
   let sent = input;
   let upstream = await send(sent);
   const failures = [];
+  let compactStage = 0;
   while (!upstream.ok) {
     const {result,payload} = await summarize(upstream);
     let error;
     try { error = JSON.parse(payload)?.error; } catch {}
-    const reason = rejection(result,error);
+    const counts = imageCounts(sent);
+    const reason = rejection(result,error,counts);
     const param = error?.param;
     const field = typeof param === 'string' && /^(input|messages|tools|reasoning|thinking|model|max_output_tokens)(?:\[\d+\]|\.(?:\d+|content|type|role|name|call_id|arguments|output|image_url|text|effort))*$/.test(param)
       ? param : undefined;
-    failures.push({...result,reason,field,inputItems:sent.length,
-      toolOutputs:sent.filter(item => item.type === 'function_call_output').length,
-      images:sent.reduce((count,item) => {
-        const parts = item.content ?? item.output;
-        return count + (Array.isArray(parts) ? parts.filter(p => p.type === 'input_image').length : 0);
-      },0)});
-    if (failures.length > 1 || signal?.aborted || ![400,422].includes(upstream.status) ||
-        !['history','image','invalid_input'].includes(reason) ||
-        (field && !/^(input|messages)\b/.test(field))) break;
-    const retry = portableHistory(input,reason);
+    failures.push({...result,reason,field,inputItems:sent.length,...counts,
+      toolOutputs:sent.filter(item => item.type === 'function_call_output').length});
+    if (signal?.aborted || ![400,413,422].includes(upstream.status) || failures.length >= 3) break;
+    let retry;
+    if (reason === 'context') {
+      while (!retry && compactStage < 2) {
+        retry = shorterHistory(input,compactStage++ === 1);
+      }
+    } else if (reason === 'image' && counts.historyImages && (!field || /^(input|messages)\b/.test(field))) {
+      // A generic first rejection can mask an image error on the second attempt.
+      retry = portableHistory(sent,reason);
+    } else if (failures.length === 1 && ['history','invalid_input'].includes(reason) &&
+               (!field || /^(input|messages)\b/.test(field))) {
+      retry = portableHistory(input,reason);
+    }
     if (!retry) break;
+    failures.at(-1).retryMode = reason === 'context' ? (compactStage === 1 ? 'omit_old_tools' : 'recent_turns')
+      : reason === 'image' ? 'omit_history_images' : 'portable';
     sent = retry;
     upstream = await send(sent);
   }
