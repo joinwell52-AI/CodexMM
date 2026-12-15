@@ -2,9 +2,17 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.3.0
+# CodexMM Launcher v0.3.1
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
+
+## What's new in v0.3.1 · December 15, 2026
+
+- CodexMM now passes the saved desktop language at launch. New profiles on Simplified Chinese systems default to Simplified Chinese.
+- Normal launches use your network settings and preserve configured proxies. Local gateway traffic bypasses the proxy.
+- If an older instance is still running, the launcher warns you that new settings require a full restart.
+
+**Before upgrading**, save your work and quit the CodexMM window using **File → Quit** or **Exit**. Closing the window may leave the old process running. Install the new version in the same location and reopen CodexMM to keep your settings and chats.
 
 ## One release for three platforms
 
@@ -24,7 +32,7 @@ Install the official desktop app first. CodexMM includes neither the official ap
 - Find `.env`, `.picker-profile` and `launcher.log` in `~/Library/Application Support/CodexMM` on macOS or `~/.local/share/codexmm` on Linux. Keep the plaintext keys private. If detection fails, set `CODEXMM_DESKTOP` to the absolute path of the official executable.
 - To uninstall, move the Mac app to Trash or run `sudo apt remove codexmm` or `sudo dnf remove codexmm`. Personal data stays in the directory above.
 
-[Read the v0.3.0 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.0)
+[Read the v0.3.1 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.1)
 
 ## Windows installation and cleanup
 

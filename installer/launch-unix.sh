@@ -34,6 +34,12 @@ run >"$dir/launcher.log" 2>&1 || rc=$?
 if [ "$rc" = 42 ]; then
   if [ "$mac" = 1 ]; then exec open -e "$cfg"; else exec xdg-open "$cfg"; fi
 elif [ "$rc" != 0 ]; then
+  if [ "$rc" = 44 ]; then
+    case "$lang" in
+      zh*) failed="旧版 CodexMM 仍在后台运行。请保存工作，完全退出后再打开。日志位于" ;;
+      *) failed="An older CodexMM instance is running. Save your work, quit it completely and reopen CodexMM. Log:" ;;
+    esac
+  fi
   if [ "$mac" = 1 ]; then
     osascript -e 'on run argv' -e 'display alert "CodexMM" message (item 1 of argv)' -e 'end run' "$failed $dir/launcher.log"
   else

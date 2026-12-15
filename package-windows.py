@@ -23,6 +23,7 @@ PACKAGE_FILES = (
     'platform.mjs',
     'codex-responses.mjs',
     'desktop-live.mjs',
+    'desktop-settings.mjs',
     'agent-providers.mjs',
     'real-responses.mjs',
     'ark-activations.mjs',

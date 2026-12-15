@@ -50,6 +50,8 @@ jobs:
           if ($p.ExitCode) { throw 'Installation failed' }
           $app = "$env:LOCALAPPDATA\Programs\CodexMM Launcher"
           if (!(Test-Path "$app\platform.mjs")) { throw 'Missing platform module' }
+          & "$app\runtime\node.exe" --check "$app\desktop-settings.mjs"
+          if ($LASTEXITCODE) { throw 'Missing or invalid desktop settings module' }
           '' | & "$app\runtime\node.exe" "$app\codex-windows.mjs" --check 0
           if ($LASTEXITCODE) { throw 'Launcher check failed' }
           $p = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru

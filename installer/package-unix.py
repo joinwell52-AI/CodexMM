@@ -21,7 +21,7 @@ def payload(dest,entry,tmp):
     entry.parent.mkdir(parents=True,exist_ok=True)
     shutil.copyfile('installer/launch-unix.sh', entry)
     entry.chmod(0o755)
-    for f in ['.env.example','LICENSE','platform.mjs','codex-windows.mjs','desktop-live.mjs',
+    for f in ['.env.example','LICENSE','platform.mjs','codex-windows.mjs','desktop-live.mjs','desktop-settings.mjs',
               'real-responses.mjs','agent-providers.mjs','ark-activations.mjs','ark-picker-models.json',
               'codex-responses.mjs','installer/package-lock.json','installer/package.json']:
         shutil.copy(f,dest)

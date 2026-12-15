@@ -1,5 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {desktopSettings} from './desktop-settings.mjs';
+
+test('production desktop uses the saved language and normal networking', () => {
+  const config = '[desktop]\r\nlocaleOverride = "zh-CN"\r\n[other]\r\nlocaleOverride = "fr"';
+  const normal = desktopSettings(true,config,{DEEPSEEK_API_KEY:'private'},'en-US');
+  assert.deepEqual(normal.flags,['--lang=zh-CN']);
+  assert.equal(normal.env.HTTP_PROXY,undefined);
+  assert.equal(normal.env.HTTPS_PROXY,undefined);
+  assert.equal(normal.env.DEEPSEEK_API_KEY,undefined);
+  assert.equal(desktopSettings(true,'',{},'zh-Hans-CN').locale,'zh-CN');
+  assert.equal(desktopSettings(true,"[desktop]\nlocaleOverride = 'en-US'",{},'zh-CN').locale,'en-US');
+  const custom = desktopSettings(true,'',{HTTPS_PROXY:'http://proxy.test:8000',NO_PROXY:'internal.test'},'zh-TW');
+  assert.equal(custom.locale,'zh-TW');
+  assert.equal(custom.env.HTTPS_PROXY,'http://proxy.test:8000');
+  assert.equal(custom.env.NO_PROXY,'internal.test,localhost,127.0.0.1,::1');
+  assert.equal(desktopSettings(false,'').env.HTTPS_PROXY,'http://127.0.0.1:1');
+});
 import {chatOptions, reasoningCatalog, upstreamRequest, configuredProviders} from './real-responses.mjs';
 
 test('independent provider configuration and incomplete Ark credentials', () => {

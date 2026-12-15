@@ -11,6 +11,7 @@ grep -q '# keep' "$cfg"
 "$1" --check 0,1 < /dev/null | grep 'CHECK 0 0 settings'
 if [[ $(uname) == Darwin ]]; then app="$(dirname "$1")/../Resources"; else app="$(dirname "$1")"; fi
 "$app/runtime/node" --check "$app/desktop-live.mjs"
+"$app/runtime/node" --check "$app/desktop-settings.mjs"
 test ! -e "$app/.env"
 test ! -e "$HOME/.codex"
 echo "Installed launcher passed initialization and isolation checks"

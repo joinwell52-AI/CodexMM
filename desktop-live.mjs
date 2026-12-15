@@ -1,4 +1,5 @@
 import {execFile, spawn} from 'node:child_process';
+import {desktopSettings} from './desktop-settings.mjs';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {access, mkdir, mkdtemp, writeFile, readdir, readFile, realpath, rename, appendFile} from 'node:fs/promises';
@@ -81,12 +82,13 @@ if (gpt) {
   providers.push({provider:'OpenAI',alias:model,model,url:new URL('https://api.openai.com/v1/responses'),
     apiKey,thinking:{reasoning:{effort:'low'}}});
 }
+const startup = desktopSettings(persistent, hasConfig ? await readFile(configPath,'utf8') : '');
 const env = {PATH:process.env.PATH, SYSTEMROOT:process.env.SystemRoot,
   WINDIR:process.env.WINDIR, ComSpec:process.env.ComSpec, ProgramData:process.env.ProgramData,
   TEMP:root, TMP:root, HOME:root, USERPROFILE:process.env.USERPROFILE, APPDATA:process.env.APPDATA,
   LOCALAPPDATA:local, USERNAME:process.env.USERNAME, USERDOMAIN:process.env.USERDOMAIN,
   CODEX_HOME:codexHome, CODEX_ELECTRON_USER_DATA_PATH:userData,
-  HTTP_PROXY:'http://127.0.0.1:1', HTTPS_PROXY:'http://127.0.0.1:1', NO_PROXY:'127.0.0.1,localhost'};
+  ...startup.env};
 const exec = promisify(execFile);
 const bundled = persistent ? {models:[]} : JSON.parse((await exec(cli,['debug','models','--bundled'],{env,cwd,maxBuffer:30e6})).stdout);
 if (!windows) Object.assign(env, unixSession(), {XDG_CONFIG_HOME:join(root,'config'), XDG_CACHE_HOME:join(root,'cache'), XDG_DATA_HOME:join(root,'data')});
@@ -178,7 +180,7 @@ function plainChatInput(items) {
 
 const server = createServer(async (req,res) => {
   if (req.method === 'GET' && req.url === '/v1/picker-health') {
-    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({profile:root,models:models.length}));
+    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({profile:root,models:models.length,desktopPolicy:1}));
     return;
   }
   if (req.method === 'GET' && new URL(req.url,'http://localhost').pathname === '/v1/models') {
@@ -360,6 +362,7 @@ if (hasConfig && !attach) {
   persistent ? 'sandbox_mode = "workspace-write"' : 'sandbox_mode = "read-only"',
   'check_for_update_on_startup = false',
   'cli_auth_credentials_store = "file"',
+  ...(persistent && startup.locale === 'zh-CN' ? ['[desktop]','localeOverride = "zh-CN"'] : []),
   ...(persistent && windows ? ['[windows]','sandbox = "unelevated"'] : []),
   '[analytics]','enabled = false','[feedback]','enabled = false',
   '[model_providers.pickerdesk]','name = "Picker Lab - local route"',
@@ -375,7 +378,7 @@ if (gatewayOnly) {
     if (!attach && process.env.CODEXMM_GUI === '1') console.error('CODEXMM_DISCOVERY_DONE');
     console.log(`Picker gateway ready at http://127.0.0.1:${port}/v1 (${models.length} models).`);
   }
-  const flags = [`--user-data-dir=${userData}`,'--proxy-server=http://127.0.0.1:1'];
+  const flags = [`--user-data-dir=${userData}`,...startup.flags];
   if (thread) flags.push(`codex://threads/${thread}`);
   else if (newChat) flags.push('codex://threads/new');
   async function launchDesktop(executable) {

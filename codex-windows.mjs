@@ -197,6 +197,13 @@ async function start() {
   flags.push(`--port=${port}`);
   const entry = fileURLToPath(new URL('./desktop-live.mjs', import.meta.url));
   await run(process.execPath, [entry, desktop, ...flags]);
+  // Open the existing window first so a tray-only instance can still be quit.
+  if (flags.includes('--attach') && health.desktopPolicy == null && !process.exitCode) {
+    process.exitCode = 44;
+    console.error(localized(
+      'An older CodexMM instance is still running. Save your work, choose File > Quit or Exit in that window, then reopen CodexMM. Closing the window alone may leave it running.',
+      '旧版 CodexMM 仍在后台运行。请保存工作，在刚打开的独立窗口中选择 File → Quit 或 Exit，完全退出后再启动 CodexMM。只点右上角 × 可能仍会驻留后台。'));
+  }
 }
 
 try {
