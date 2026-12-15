@@ -162,7 +162,7 @@ function portableHistory(input,reason) {
     return [...converted,...input.slice(boundary)];
 }
 
-// Only reduce the outgoing copy after an explicit length rejection. Never
+// Reduce only the outgoing copy after overflow or repeated input rejection. Never
 // separate current calls from their results, or discard developer instructions.
 function shorterHistory(input,compactText) {
   const isPrompt = item => item.role === 'user' &&
@@ -212,13 +212,20 @@ export async function requestChat(provider,body,prepared,signal) {
     const param = error?.param;
     const field = typeof param === 'string' && /^(input|messages|tools|reasoning|thinking|model|max_output_tokens)(?:\[\d+\]|\.(?:\d+|content|type|role|name|call_id|arguments|output|image_url|text|effort))*$/.test(param)
       ? param : undefined;
-    failures.push({...result,reason,field,inputItems:sent.length,...counts,
+    failures.push({...result,reason,field,inputItems:sent.length,inputBytes:Buffer.byteLength(JSON.stringify(sent)),...counts,
       toolOutputs:sent.filter(item => item.type === 'function_call_output').length});
     if (signal?.aborted || ![400,413,422].includes(upstream.status) || failures.length >= 3) break;
     let retry;
-    if (reason === 'context') {
+    // A portable replay still contains tool output as text and may retain all
+    // historical images. Rebuild from the original structured records instead.
+    const repeatedInput = failures[0].retryMode === 'portable' &&
+      ['invalid_input','history'].includes(reason) &&
+      (!param || (field && /^(input|messages)\b/.test(field))) &&
+      (counts.historyImages || failures[0].toolOutputs > counts.toolOutputs);
+    if (reason === 'context' || repeatedInput) {
       while (!retry && compactStage < 2) {
         retry = shorterHistory(input,compactStage++ === 1);
+        if (retry && repeatedInput && Buffer.byteLength(JSON.stringify(retry)) >= failures.at(-1).inputBytes) retry = undefined;
       }
     } else if (reason === 'image' && counts.historyImages && (!field || /^(input|messages)\b/.test(field))) {
       // A generic first rejection can mask an image error on the second attempt.
@@ -228,7 +235,7 @@ export async function requestChat(provider,body,prepared,signal) {
       retry = portableHistory(input,reason);
     }
     if (!retry) break;
-    failures.at(-1).retryMode = reason === 'context' ? (compactStage === 1 ? 'omit_old_tools' : 'recent_turns')
+    failures.at(-1).retryMode = reason === 'context' || repeatedInput ? (compactStage === 1 ? 'omit_old_tools' : 'recent_turns')
       : reason === 'image' ? 'omit_history_images' : 'portable';
     sent = retry;
     upstream = await send(sent);

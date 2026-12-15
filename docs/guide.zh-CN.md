@@ -2,17 +2,19 @@
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.3.4
+# Codex多模型启动器 v0.3.5
 
 **CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
 
-## v0.3.4 更新内容 · 2026 年 12 月 15 日
+## v0.3.5 更新内容 · 2026 年 12 月 15 日
+
+**连续两次参数报错后自动精简重试。** 如果首次兼容重试仍带有历史图片，或把旧工具结果转成了文字，服务又返回笼统的输入错误，启动器会尝试从原始消息重新生成更小的请求。启动日志新增 `inputBytes`，记录被拒绝的输入占用多少字节。
 
 **在原聊天里继续长对话。** 如果 DeepSeek 或豆包因上下文过长拒绝请求，启动器会先尝试省去旧工具记录和历史图片，必要时再省去更早的对话轮次。只调整发给模型的请求，本地聊天记录保持不变。模型可能看不到部分早期细节，本轮内容仍需符合模型的上下文上限。
 
 图片报错会核对请求中是否真的有图片，并区分历史图片、本轮上传和工具返回的图片。重试时可用占位符替代历史图片，保留本轮附件。上述兼容处理每次请求最多重试两次。
 
-升级后，在启动页确认 **v0.3.4**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
+升级后，在启动页确认 **v0.3.5**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
 
 ### Windows 覆盖升级
 
@@ -39,7 +41,7 @@
 - macOS 数据目录是 `~/Library/Application Support/CodexMM`，Linux 是 `~/.local/share/codexmm`。其中的 `.env` 含明文密钥，请勿分享。找不到官方应用时，在其中设置 `CODEXMM_DESKTOP` 为可执行文件绝对路径。日志位于同目录的 `launcher.log`。
 - 卸载时将 Mac 应用移到废纸篓，或运行 `sudo apt remove codexmm` / `sudo dnf remove codexmm`。这会保留个人数据。
 
-[查看 v0.3.4 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.4)
+[查看 v0.3.5 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.5)
 
 ## Windows 卸载与故障排除
 

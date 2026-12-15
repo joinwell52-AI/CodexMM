@@ -175,6 +175,29 @@ test('images returned by active tools do not count as uploads or disappear', asy
   assert.equal(failures[0].currentImages,0);
 });
 
+test('Ark repeated generic rejection rebuilds 1460 / 820 items from structured history', async t => {
+  const input = Array.from({length:178},(_,i)=>turn(i%2?'assistant':'user','ok'));
+  for (let i=0;i<8;i+=2) input[i].content.push({type:'input_image',image_url:'data:image/png;base64,YQ=='});
+  input.push(turn('user','remember TULIP-47'),...Array.from({length:640},()=>lookup('private result')).flat(),turn('user','recall'));
+  const body = {input,tools:[tool]}, provider = {prefix:'ARK',image:true};
+  const requests = [];
+  t.mock.method(globalThis,'fetch',(_,options)=>{
+    requests.push(JSON.parse(options.body));
+    return requests.length === 3 ? new Response('ok') :
+      Response.json({error:{code:'InvalidParameter',type:'BadRequest',param:''}},{status:400});
+  });
+  const {upstream,failures} = await requestChat(provider,body,prepareCodexRequest(body,provider));
+  assert.ok(upstream.ok);
+  assert.deepEqual(failures.map(f=>[f.inputItems,f.historyImages,f.currentImages,f.toolOutputs,f.retryMode]),
+    [[1460,4,0,640,'portable'],[820,4,0,0,'omit_old_tools']]);
+  assert.equal(requests[2].input.length,181);
+  assert.doesNotMatch(JSON.stringify(requests[2].input),/private result|input_image/);
+  assert.match(JSON.stringify(requests[2].input),/TULIP-47/);
+  assert.deepEqual(requests[2].input.at(-1),input.at(-1));
+  assert.deepEqual(requests[2].tools,[tool]);
+  assert.equal(input.length,1460);
+});
+
 test('context overflow after switching preserves questions, answers, current calls and original history', async t => {
   const image = {type:'input_image',image_url:'data:image/png;base64,YQ=='};
   const old = turn('user','remember OPAL-58'), current = turn('user','recall');
