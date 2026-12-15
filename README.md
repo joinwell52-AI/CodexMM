@@ -2,11 +2,33 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.3.6
+# CodexMM Launcher v0.3.7
 
-CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, and Antigravity into its native model picker. The Windows shortcut is named **CodexMM**.
+CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, Antigravity, and local LM Studio models into its native model picker. The Windows shortcut is named **CodexMM**.
 
-## What's new in v0.3.6 · December 15, 2026
+## What's new in v0.3.7 · December 15, 2026
+
+### LM Studio
+
+**Chat with a local model in the native Codex panel.** Each loaded LM Studio chat model has two entries.
+
+- **Chat only** keeps the conversation while omitting tool definitions, tool results, developer instructions and handoff notes. It cannot run commands or call MCP tools.
+- **Tools** enables Codex and MCP tools for models that support them. Allow enough context for tool definitions and results.
+
+1. Load a chat model in LM Studio, start Local Server and copy the **Reachable at** address. Discovery skips unloaded models and embeddings.
+2. On Windows, open **Model settings → LM Studio** and paste the address. Leave API Token blank unless authentication is enabled. Enter the raw token without a Bearer prefix. Choose **Save** to verify discovery, then **Open Codex**.
+3. On macOS and Linux, or for manual setup, add these lines to the CodexMM `.env`. Replace the example port with your own. Only loopback addresses are supported.
+
+```dotenv
+LMSTUDIO_BASE_URL=http://127.0.0.1:18999/v1
+LMSTUDIO_API_KEY=
+```
+
+After changing settings or loaded models, fully quit the separate CodexMM window via **File → Quit** and reopen it. Switching to a cloud provider may send conversation history to that service. Keep sensitive local work in a separate chat.
+
+**Windows test.** A greeting (“你好”) originally sent 51 tool definitions and used 15,946 input tokens. Chat only sent zero tool definitions and used 13 input tokens. Latency varies with hardware, model and queue depth.
+
+## Features introduced in v0.3.6
 
 ### Automatic handoff between models
 
@@ -26,7 +48,7 @@ This release fixes a missed Doubao retry when removing historical images leaves 
 
 Image diagnostics now check the actual request and distinguish earlier images, current uploads and tool results. A retry can replace earlier images with placeholders while keeping current attachments. CodexMM makes at most two retries for these compatibility errors.
 
-Check **v0.3.6** on the startup screen, reopen the affected chat and send a short follow-up. Windows also shows the version in Model settings and the launcher log.
+Check **v0.3.7** on the startup screen, reopen the affected chat and send a short follow-up. Windows also shows the version in Model settings and the launcher log.
 
 ### Upgrading on Windows
 
@@ -53,7 +75,7 @@ Install the official desktop app first. CodexMM includes neither the official ap
 - Find `.env`, `.picker-profile` and `launcher.log` in `~/Library/Application Support/CodexMM` on macOS or `~/.local/share/codexmm` on Linux. Keep the plaintext keys private. If detection fails, set `CODEXMM_DESKTOP` to the absolute path of the official executable.
 - To uninstall, move the Mac app to Trash or run `sudo apt remove codexmm` or `sudo dnf remove codexmm`. Personal data stays in the directory above.
 
-[Read the v0.3.6 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.6)
+[Read the v0.3.7 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.7)
 
 ## Windows uninstall and troubleshooting
 
@@ -64,13 +86,13 @@ Install the official desktop app first. CodexMM includes neither the official ap
 
 ## Windows startup and settings
 
-- **Welcome screen.** Review all four providers and open their settings directly. The detected Antigravity CLI path is shown automatically.
+- **Welcome screen.** Review all five providers and open their settings directly. The detected Antigravity CLI path is shown automatically.
 - **Save checks your changes first.** CodexMM queries each edited provider’s model catalog. If any check fails, the previous configuration stays intact. A successful check confirms catalog access only. It does not send a chat message or verify inference quota.
 - **Launch separately.** Saving does not start Codex. Click **Open Codex** when ready. If an older gateway is running, exit CodexMM completely and reopen it to refresh the picker.
 
 **Upgrading?** Close CodexMM and run the installer in the same directory to keep your `.env` and chat history.
 
-![Welcome screen with four setup links](docs/assets/setup-welcome-en-US.png)
+![Earlier welcome screen, before LM Studio support](docs/assets/setup-welcome-en-US.png)
 
 ## Why CodexMM
 
@@ -88,7 +110,7 @@ The installer, setup shortcuts, and launch messages support English and Simplifi
 
 ## Set up a provider
 
-[DeepSeek](#deepseek) · [Doubao](#doubao) · [Cursor Composer](#cursor-composer) · [Antigravity](#antigravity)
+[DeepSeek](#deepseek) · [Doubao](#doubao) · [Cursor Composer](#cursor-composer) · [Antigravity](#antigravity) · [LM Studio](#lm-studio)
 
 **One provider is enough.** Switch providers in the settings menu to edit several before saving. Select a model beside the chat box. If you chose **Skip this screen next time**, reopen the welcome screen via **Start → CodexMM → Welcome**.
 

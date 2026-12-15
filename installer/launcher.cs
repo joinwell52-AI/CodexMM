@@ -72,7 +72,7 @@ internal static class Launcher
                         log.WriteLine(output.Data);
                         if (diagnostics.Count == 10) diagnostics.Dequeue();
                         diagnostics.Enqueue(output.Data);
-                        var issue=Regex.Match(output.Data,@"^(DEEPSEEK|ARK|Cursor|Antigravity) (?:model catalog unavailable|model discovery failed|ACP model discovery failed|configuration invalid|is configured\. Install|configuration incomplete|no Composer models)");
+                        var issue=Regex.Match(output.Data,@"^(DEEPSEEK|ARK|Cursor|Antigravity|LM Studio) (?:model catalog unavailable|model discovery failed|ACP model discovery failed|configuration invalid|is configured\. Install|configuration incomplete|no Composer models)");
                         if(issue.Success) {
                             var code=Regex.Match(output.Data,@"HTTP \d{3}");
                             string reason=output.Data.Contains("incomplete")?T("缺少凭据","Missing credentials"):
@@ -90,6 +90,15 @@ internal static class Launcher
                 process.BeginErrorReadLine();
                 process.WaitForExit();
                 result = process.ExitCode;
+                if (result == 44)
+                {
+                    var refresh = T(
+                        "配置已保存。当前 CodexMM 仍在使用原模型列表。\n\n请保存工作，在刚打开的 CodexMM 窗口选择「文件 → 退出」。只点右上角 × 可能仍会在后台运行。\n\n退出后点「重试」重新启动，或点「取消」稍后再启动。",
+                        "Settings saved. The running CodexMM still uses the previous model list.\n\nSave your work and choose File → Quit in the reopened CodexMM window. Closing the window may leave it running.\n\nChoose Retry after quitting to relaunch, or Cancel to do it later.");
+                    if (MessageBox.Show(refresh, T("CodexMM · 刷新模型列表","CodexMM · Refresh models"),
+                        MessageBoxButtons.RetryCancel, MessageBoxIcon.Information) == DialogResult.Retry) continue;
+                    return;
+                }
                 if (result != 0 && result != 42 && result != 43)
                 {
                     string details = diagnostics.Count == 0 ? (Chinese ? "启动失败。" : "Could not start CodexMM.") : string.Join(Environment.NewLine, diagnostics);
@@ -108,7 +117,7 @@ internal static class Launcher
     static string T(string zh, string en) { return Chinese ? zh : en; }
     static int selectedProvider;
     static readonly Dictionary<int,string> checks=new Dictionary<int,string>();
-    static string[] names {get{return new[]{"DeepSeek",T("豆包 · 火山方舟","Doubao · Ark"),"Cursor Composer","Antigravity · Gemini"};}}
+    static string[] names {get{return new[]{"DeepSeek",T("豆包 · 火山方舟","Doubao · Ark"),"Cursor Composer","Antigravity · Gemini","LM Studio"};}}
 
     static Dictionary<int,string> CheckModels(string app,List<int> changed,string candidate) {
         var results=new Dictionary<int,string>();
@@ -128,7 +137,7 @@ internal static class Launcher
             p.StandardInput.BaseStream.Write(bytes,0,bytes.Length);
             p.StandardInput.Close();
             if(!p.WaitForExit(165000)){p.Kill();return results;}
-            foreach(Match m in Regex.Matches(output.Result,@"(?m)^CHECK ([0-3]) (\d+) ([a-z0-9]+)\r?$")){
+            foreach(Match m in Regex.Matches(output.Result,@"(?m)^CHECK ([0-4]) (\d+) ([a-z0-9]+)\r?$")){
                 int i=Int32.Parse(m.Groups[1].Value);
                 string count=m.Groups[2].Value, reason=m.Groups[3].Value;
                 if(!results.ContainsKey(i))continue;
@@ -182,9 +191,9 @@ internal static class Launcher
             get("DEEPSEEK_API_KEY")!="",
             get("ARK_API_KEY")!="" && get(arkKeys?"ARK_ACCESS_KEY_ID":"ACCESS_KEY_ID")!="" && get(arkKeys?"ARK_SECRET_ACCESS_KEY":"SECRET_ACCESS_KEY")!="",
             !String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CURSOR_API_KEY")??get("CURSOR_API_KEY")) || File.Exists(Environment.GetEnvironmentVariable("CURSOR_KEY_FILE")??get("CURSOR_KEY_FILE")),
-            File.Exists(cli)
+            File.Exists(cli),get("LMSTUDIO_BASE_URL")!=""
         };
-        var tips=new[]{"API Key",T("API Key 和 AK / SK","API key and AK / SK"),"Cursor API Key",T("使用本机 CLI 登录","Sign in via local CLI")};
+        var tips=new[]{"API Key",T("API Key 和 AK / SK","API key and AK / SK"),"Cursor API Key",T("使用本机 CLI 登录","Sign in via local CLI"),T("本地服务","Local server")};
         var ink=Color.FromArgb(24,35,65);
         var muted=Color.FromArgb(74,91,117);
         var blue=Color.FromArgb(40,78,205);
@@ -207,8 +216,8 @@ internal static class Launcher
                 TextAlign=ContentAlignment.MiddleRight,Text=VersionLabel});
             form.Controls.Add(new Label {Left=28,Top=90,Width=560,Height=56,ForeColor=muted,
                 Text=T("用独立配置打开官方 Codex。配置一家服务即可启动，进入聊天后点击输入框旁的模型名称切换模型。","Open Codex with a separate profile. Set up one provider, then use the model picker beside the chat box to switch models.")});
-            for(int i=0;i<4;i++){
-                var row=new Panel {Left=28,Top=149+i*49,Width=560,Height=46,BackColor=Color.FromArgb(244,247,252)};
+            for(int i=0;i<names.Length;i++){
+                var row=new Panel {Left=28,Top=145+i*42,Width=560,Height=40,BackColor=Color.FromArgb(244,247,252)};
                 int index=i;
                 row.Controls.Add(new Label {Left=13,Top=12,Height=26,Width=185,Text=names[i]});
                 row.Controls.Add(new Label {Left=200,Top=12,Height=26,Width=141,Text=tips[i],ForeColor=muted});
@@ -248,13 +257,14 @@ internal static class Launcher
         string[][] fields = {
             new[]{"DEEPSEEK_API_KEY"},
             new[]{"ARK_API_KEY","ARK_ACCESS_KEY_ID","ARK_SECRET_ACCESS_KEY"},
-            new[]{"CURSOR_API_KEY"}, new[]{"ANTIGRAVITY_CLI"}
+            new[]{"CURSOR_API_KEY"}, new[]{"ANTIGRAVITY_CLI"}, new[]{"LMSTUDIO_BASE_URL","LMSTUDIO_API_KEY"}
         };
         string[] hints = {
             T("填写 DeepSeek 开放平台的 API Key。", "Enter your DeepSeek API key."),
             T("API Key 用于调用豆包，另两项用于查询已开通模型。", "Enter an Ark API key and the two access keys for model discovery."),
             T("首次使用将自动安装 Cursor SDK，可能需要几分钟。", "The first launch installs the Cursor SDK and may take a few minutes."),
-            T("请先登录 Antigravity CLI。默认安装位置可留空。", "Sign in to Antigravity CLI first. Leave blank for the default path.")
+            T("请先登录 Antigravity CLI。默认安装位置可留空。", "Sign in to Antigravity CLI first. Leave blank for the default path."),
+            T("启动本地服务并加载模型，填写 Reachable at 地址。","Load a model and enter the local Reachable at URL.")
         };
         using (var form = new Form()) {
             form.Text = "CodexMM " + VersionLabel + T("  ·  模型设置","  ·  Model settings");
@@ -276,7 +286,7 @@ internal static class Launcher
                 Text=retry ? T("未获取到模型。请检查网络、密钥或登录状态，再试一次。","No models found. Check your connection, keys or sign-in and retry.")
                     : T("点击「保存」会先检查修改过的服务。全部通过后才会保存。","Save checks each edited provider first. All must pass before changes are saved.")});
             var choice = new ComboBox {Left=28, Top=105, Width=464, DropDownStyle=ComboBoxStyle.DropDownList};
-            choice.Items.AddRange(new string[]{"DeepSeek", T("豆包（火山方舟）","Doubao (Volcengine Ark)"),"Cursor Composer","Antigravity"});
+            choice.Items.AddRange(names);
             var hint = new Label {Left=28,Top=143,Width=465,Height=42,ForeColor=Color.SlateGray};
             var feedback = new Label {Left=28,Top=362,Width=465,Height=39,ForeColor=Color.Firebrick};
             var save = new Button {Left=330,Top=403,Width=162,Height=40,Text=T("保存","Save"),
@@ -295,10 +305,12 @@ internal static class Launcher
             var labels = new Dictionary<string,Label>();
             foreach (string[] group in fields) for (int i=0;i<group.Length;i++) {
                 string key=group[i];
-                string title=i==1 ? "Access Key ID" : i==2 ? "Secret Access Key" :
+                string title=key=="LMSTUDIO_BASE_URL" ? T("本地地址","Local URL") :
+                    key=="LMSTUDIO_API_KEY" ? T("API Token（可选）","API token (optional)") :
+                    i==1 ? "Access Key ID" : i==2 ? "Secret Access Key" :
                     key=="ANTIGRAVITY_CLI" ? T("agy.exe 路径（可选）","Path to agy.exe (optional)") : "API Key";
                 var label=new Label{Left=28,Top=183+59*i,Height=23,Width=464,Text=title};
-                var box=new TextBox{Left=28,Top=207+59*i,Width=464,UseSystemPasswordChar=key!="ANTIGRAVITY_CLI"};
+                var box=new TextBox{Left=28,Top=207+59*i,Width=464,UseSystemPasswordChar=key!="ANTIGRAVITY_CLI" && key!="LMSTUDIO_BASE_URL"};
                 foreach (Match match in Entry(key).Matches(original))
                     box.Text=match.Groups[1].Value.Trim().Trim('"','\'');
                 inputs[key]=box;
@@ -318,8 +330,7 @@ internal static class Launcher
             }
             choice.SelectedIndexChanged += delegate {
                 int index=choice.SelectedIndex;
-                int offset=(index==1 ? 0 : inputs["DEEPSEEK_API_KEY"].Top-inputs["ARK_SECRET_ACCESS_KEY"].Top);
-                int target=inputs["ARK_SECRET_ACCESS_KEY"].Bottom+10+offset;
+                int target=inputs[fields[index][fields[index].Length-1]].Bottom+10;
                 int delta=target-feedback.Top;
                 form.Height+=delta;
                 feedback.Top+=delta;
@@ -347,7 +358,7 @@ internal static class Launcher
                             choice.SelectedIndex=index;
                             feedback.Text=T("未找到 agy.exe，请填写完整路径。","Enter the full path to agy.exe."); return;
                         }
-                    } else if (value.Length==0 || Regex.IsMatch(value,@"[\s#""'\x60]")) {
+                    } else if ((value.Length==0 && key!="LMSTUDIO_API_KEY") || Regex.IsMatch(value,@"[\s#""'\x60]")) {
                         choice.SelectedIndex=index;
                         feedback.Text=T("请填写有效的 ","Enter a valid ") + labels[key].Text;
                         inputs[key].Focus(); return;

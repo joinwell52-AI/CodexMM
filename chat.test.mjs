@@ -8,6 +8,67 @@ import {handoffStore} from './handoff.mjs';
 import {relayCodexStream,withHandoff} from './codex-responses.mjs';
 import {agentPrompt} from './agent-providers.mjs';
 import {desktopSettings} from './desktop-settings.mjs';
+import {discoverLMStudio,localModes} from './real-responses.mjs';
+import {createServer as createLocalTestServer} from 'node:http';
+
+test('local token authenticates discovery and inference without sending tools or instructions',async()=>{
+  const seen=[];
+  const server=createLocalTestServer(async(req,res)=>{
+    let body='';
+    for await (const part of req) body+=part;
+    seen.push([req.url,req.headers.authorization,body && JSON.parse(body)]);
+    if (req.headers.authorization!=='Bearer token-test') return res.writeHead(401).end();
+    res.end(JSON.stringify({models:[{type:'llm',loaded_instances:[{id:'local-model'}]}]}));
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try {
+    const config={LMSTUDIO_BASE_URL:'http://127.0.0.1:'+server.address().port};
+    await assert.rejects(discoverLMStudio(config),/401/);
+    const [route]=await discoverLMStudio({...config,LMSTUDIO_API_KEY:'token-test'});
+    const [chat]=localModes(route);
+    const res=await upstreamRequest(chat,'hi',undefined,{instructions:'omit',tools:[{}]});
+    await res.text();
+    assert.equal(res.status,200);
+    assert.deepEqual(seen.map(([url,auth])=>[url,auth]),[
+      ['/api/v1/models',undefined],['/api/v1/models','Bearer token-test'],['/v1/responses','Bearer token-test']]);
+    assert.deepEqual(seen[2][2],{model:'local-model',input:'hi',stream:true,store:false});
+  } finally { server.close(); }
+});
+
+test('local chat keeps prior dialogue without desktop context, tool data or instructions',()=>{
+  const [chat,tools]=localModes({prefix:'LMSTUDIO',alias:'local',model:'local'});
+  const body={instructions:'system',tools:[{type:'function',name:'shell'}],input:[
+    {role:'developer',content:'tools'}, {role:'user',content:'<environment_context>private'},
+    {role:'user',content:'hello'}, {role:'assistant',phase:'commentary',content:'checking'},
+    {type:'function_call_output',output:'data'}, {role:'assistant',content:'hi'},
+    {role:'user',content:[{type:'input_text',text:'again'}]}]};
+  const p=prepareCodexRequest(body,chat);
+  assert.equal(chat.alias,'local');
+  assert.notEqual(chat.alias,tools.alias);
+  assert.deepEqual(p.input.map(i=>i.content[0].text),['hello','hi','again']);
+  assert.deepEqual(p.tools,[]);
+  assert.equal(p.instructions,undefined);
+  assert.equal(prepareCodexRequest(body,tools).tools[0].name,'shell');
+});
+
+test('LM Studio discovers loaded chat instances only and keeps auth optional',async()=>{
+  const values={LMSTUDIO_BASE_URL:'http://127.0.0.1:18999/v1'};
+  const mock=async(url,options)=>{
+    assert.equal(url.href,'http://127.0.0.1:18999/api/v1/models');
+    assert.equal(options.redirect,'error');
+    assert.equal(options.headers.Authorization,values.LMSTUDIO_API_KEY?'Bearer test':undefined);
+    return Response.json({models:[{type:'embedding',loaded_instances:[{id:'skip'}]},
+      {type:'llm',loaded_instances:[]},{type:'llm',capabilities:{vision:true},loaded_instances:[{id:'local-9b'}]}]});
+  };
+  const models=await discoverLMStudio(values,mock);
+  assert.equal(models.length,1);
+  assert.equal(models[0].url.href,'http://127.0.0.1:18999/v1/responses');
+  assert.equal(models[0].model,'local-9b');
+  assert.ok(models[0].image);
+  values.LMSTUDIO_API_KEY='test';
+  assert.equal((await discoverLMStudio(values,mock))[0].alias,models[0].alias);
+  await assert.rejects(discoverLMStudio({LMSTUDIO_BASE_URL:'http://example.com'},mock),/loopback/);
+});
 
 test('production desktop uses the saved language and normal networking', () => {
   const config = '[desktop]\r\nlocaleOverride = "zh-CN"\r\n[other]\r\nlocaleOverride = "fr"';

@@ -102,7 +102,7 @@ function positiveSetting(key, fallback) {
 // Codex requires a numeric truncation_policy. Keep it above practical context sizes.
 const toolTokens = positiveSetting('CODEXMM_TOOL_OUTPUT_TOKENS',2147483647);
 const models = providers.filter(p => p.provider !== 'OpenAI').map((provider,index) => ({
-  slug:provider.alias, display_name:provider.agent ? provider.label : `${provider.label ?? provider.provider} (Picker Lab)`,
+  slug:provider.alias, display_name:provider.agent || provider.prefix==='LMSTUDIO' ? provider.label : `${provider.label ?? provider.provider} (Picker Lab)`,
   visibility:'list',
   description:provider.agent ? 'Chat delegated to the provider agent with Codex tools' : 'CodexMM · ' + provider.provider,
   priority:index, supported_in_api:true,
@@ -235,7 +235,7 @@ const server = createServer(async (req,res) => {
     }
     if (persistent && chat && req.headers['x-picker-lab-probe'] !== '1') {
       const prepared = prepareCodexRequest(body,provider,{useWeixinQueue:true});
-      attachHandoff(req,res,body,prepared);
+      if (!provider.plainChat) attachHandoff(req,res,body,prepared);
       const {input,wrapPatch,destinations} = prepared;
       const disconnected = new AbortController();
       res.once('close', () => disconnected.abort());
@@ -260,8 +260,9 @@ const server = createServer(async (req,res) => {
         return;
       }
       res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});
-      const result = await relayCodexStream(upstream,res,{wrapPatch,destinations,handoff:prepared.handoff});
-      console.log(JSON.stringify({mode:'codex',provider:provider.provider,requestedModel:provider.model,
+      const result = await relayCodexStream(upstream,res,{wrapPatch,destinations,handoff:prepared.handoff,local:provider.prefix==='LMSTUDIO'});
+      console.log(JSON.stringify({mode:provider.plainChat?'local-chat':'codex',provider:provider.provider,requestedModel:provider.model,
+        sentTools:prepared.tools.length,sentMessages:input.length,
         toolOutputs:input.filter(item => item.type === 'function_call_output').length,...result}));
       res.end();
       return;

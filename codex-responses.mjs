@@ -37,7 +37,31 @@ function mcpRouting(declaredTools, useWeixinQueue) {
   return {mcpTools, aliases, destinations};
 }
 
+function plainConversation(body,provider) {
+  const items = Array.isArray(body.input) ? body.input : [{role:'user',content:body.input}];
+  const input = [];
+  for (const item of items) {
+    if (!item || (item.type && item.type!=='message') || !['user','assistant'].includes(item.role) ||
+        item.phase==='commentary') continue;
+    const user = item.role==='user';
+    const parts = Array.isArray(item.content) ? item.content : [{type:'input_text',text:item.content}];
+    const content = [];
+    for (const part of parts) {
+      if (user && provider.image && part?.type==='input_image' &&
+          /^data:image\/(png|jpeg|webp|gif);base64,[\w+/=]+$/.test(part.image_url))
+        content.push({type:'input_image',image_url:part.image_url});
+      if (!['input_text','output_text','text'].includes(part?.type) || typeof part.text!=='string') continue;
+      const text=part.text.trim();
+      if (!text || (user && /^(?:# AGENTS\.md instructions for |<(?:environment_context|user_instructions|app-context|skills_instructions|permissions|system-reminder|turn_aborted|collaboration_mode|model_switch|developer_instructions)\b)/i.test(text))) continue;
+      content.push({type:user?'input_text':'output_text',text:part.text});
+    }
+    if (content.length) input.push({type:'message',role:item.role,content});
+  }
+  return {input,tools:[],wrapPatch:false,destinations:new Map()};
+}
+
 export function prepareCodexRequest(body, provider, {useWeixinQueue = false} = {}) {
+  if (provider.plainChat) return plainConversation(body,provider);
   const declared = Array.isArray(body.tools) ? body.tools : [];
   const nativeFunctions = new Set(declared.filter(tool => tool?.type === 'function' &&
     typeof tool.name === 'string' && tool.name && !tool.namespace && !tool.name.startsWith('mcp__'))
@@ -258,7 +282,17 @@ function asCustomPatch(item) {
   return {...rest, type:'custom_tool_call', input:typeof input === 'string' ? input : ''};
 }
 
-export async function relayCodexStream(upstream, downstream, {wrapPatch, destinations, handoff}) {
+export async function relayCodexStream(upstream, downstream, options) {
+  if (!options.local) return relayFrames(upstream,downstream,options);
+  const timer=setInterval(()=>{
+    if (!downstream.destroyed && !downstream.writableEnded && !downstream.writableNeedDrain)
+      downstream.write(': processing\n\n');
+  },15000);
+  try { return await relayFrames(upstream,downstream,options); }
+  finally { clearInterval(timer); }
+}
+
+async function relayFrames(upstream, downstream, {wrapPatch, destinations, handoff}) {
   const reader = upstream.body.pipeThrough(new TextDecoderStream());
   const patchItems = new Set();
   const toolNames = new Set();

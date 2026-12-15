@@ -15,6 +15,9 @@ Codex多模型启动器 · Windows 快速使用
    ARK_SECRET_ACCESS_KEY=火山引擎 Secret Access Key
    CURSOR_API_KEY=Cursor API Key（用 Cursor Composer 时填写）
    ANTIGRAVITY_CLI=Antigravity CLI 的完整路径（默认路径可留空）
+   LMSTUDIO_BASE_URL=http://127.0.0.1:18999/v1（示例，端口以 LM Studio 显示为准）
+   LMSTUDIO_API_KEY=（仅启用认证时填令牌原文）
+   先加载聊天模型并启动本地服务，再打开 CodexMM。日常对话选「纯聊天」，需要 MCP 时选「工具」。
 
    安装版在首次启用 Cursor 时从 npm 下载配套 SDK。
    用 Antigravity 时，先安装支持 ACP 的本机 Antigravity CLI 并用订阅账号登录。
@@ -23,7 +26,7 @@ Codex多模型启动器 · Windows 快速使用
 3. 启动并选模型
    双击“CodexMM”快捷方式。默认端口占用时会自动换到空闲端口。
    新建的多模型窗口默认使用无需管理员权限的 Windows 沙盒。
-   在原生 Codex 聊天输入框旁选择已加载的 DeepSeek、豆包、Cursor Composer 或 Antigravity 模型。
+   在原生 Codex 聊天输入框旁选择已加载的 DeepSeek、豆包、Cursor Composer、Antigravity 或 LM Studio 模型。
    安装版后台运行本地网关。启动失败时会弹出提示，日志保存在安装目录的 logs\launcher.log。
 
 独立配置

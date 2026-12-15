@@ -3,6 +3,9 @@ import {parseEnv} from 'node:util';
 import {pathToFileURL} from 'node:url';
 import {listActivatedArkModels} from './ark-activations.mjs';
 import {envFile} from './platform.mjs';
+import {createHash} from 'node:crypto';
+import {request as httpRequest} from 'node:http';
+import {Readable} from 'node:stream';
 
 const specifications = [
   {provider:'DeepSeek', prefix:'DEEPSEEK', host:'api.deepseek.com', basePath:'', alias:'lab-real/deepseek'},
@@ -12,7 +15,7 @@ const specifications = [
 async function readProviderSettings() {
   const source = await readFile(envFile, 'utf8');
   const entries = source.replace(/^\uFEFF/, '').split(/\r?\n/).filter(line =>
-    /^\s*(?:export\s+)?(?:(?:DEEPSEEK|ARK)_(?:API_KEY|BASE_URL|MODEL_ID)|(?:ARK_)?(?:ACCESS_KEY_ID|SECRET_ACCESS_KEY))\s*=/.test(line));
+    /^\s*(?:export\s+)?(?:(?:DEEPSEEK|ARK|LMSTUDIO)_(?:API_KEY|BASE_URL|MODEL_ID)|(?:ARK_)?(?:ACCESS_KEY_ID|SECRET_ACCESS_KEY))\s*=/.test(line));
   return parseEnv(entries.join('\n'));
 }
 
@@ -117,6 +120,43 @@ export async function discoverModels(provider) {
   return models;
 }
 
+export async function discoverLMStudio(values, request = fetch) {
+  const address = values.LMSTUDIO_BASE_URL?.trim();
+  if (!address) return [];
+  const base = new URL(address);
+  if (base.protocol !== 'http:' || !['127.0.0.1','localhost','[::1]'].includes(base.hostname) ||
+      base.username || base.password || base.search || base.hash || !/^\/(v1\/?)?$/.test(base.pathname))
+    throw Error('Expected loopback LM Studio URL');
+  const apiKey = values.LMSTUDIO_API_KEY?.trim();
+  const response = await request(new URL('/api/v1/models',base), {
+    redirect:'error', signal:AbortSignal.timeout(4000), headers:apiKey ? {Authorization:'Bearer '+apiKey} : {},
+  });
+  if (!response.ok) throw Error('HTTP '+response.status);
+  const {models} = await response.json();
+  const routes = [];
+  for (const entry of models) {
+    if (entry.type !== 'llm') continue;
+    for (const instance of entry.loaded_instances ?? []) {
+      const model = instance.id;
+      if (typeof model !== 'string' || !model.trim() || /[\x00-\x1f]/.test(model) || routes.some(p=>p.model===model)) continue;
+      routes.push({provider:'LM Studio',prefix:'LMSTUDIO',model,apiKey,
+        label:'LM Studio · '+model,alias:'lab-real/lmstudio-'+createHash('sha256').update(model).digest('hex').slice(0,20),
+        url:new URL('/v1/responses',base),image:entry.capabilities?.vision===true,
+        context:instance.config?.context_length});
+    }
+  }
+  return routes;
+}
+
+export function localModes(route) {
+  const zh = /^zh/i.test(process.env.CODEXMM_LANG || Intl.DateTimeFormat().resolvedOptions().locale);
+  const label = 'LM Studio · ';
+  return [
+    {...route,plainChat:true,label:label+(zh?'纯聊天':'Chat only')+' · '+route.model},
+    {...route,alias:route.alias+'-tools',label:label+(zh?'工具':'Tools')+' · '+route.model},
+  ];
+}
+
 export async function discoverDesktopProviders() {
   const providers = await loadProviders(true);
   const results = await Promise.allSettled(providers.map(discoverModels));
@@ -130,6 +170,18 @@ export async function discoverDesktopProviders() {
       const cause = result.reason?.message;
       const detail = /^(?:HTTP \d{3}|invalid model list|no compatible chat models in the API list|missing Ark Access Key ID or Secret Access Key|activation lookup HTTP \d{3}|activation lookup: [\w.-]+|activation lookup rejected|(?:invalid|incomplete) activation list)$/.test(cause ?? '') ? cause : 'request failed';
       console.warn(`${prefix} model catalog unavailable (${detail}).`);
+    }
+  }
+  const local = await readProviderSettings();
+  if (local.LMSTUDIO_BASE_URL) {
+    try {
+      const routes = await discoverLMStudio(local);
+      models.push(...routes.flatMap(localModes));
+      if (routes.length) console.log('LM Studio model catalog refreshed ('+routes.length+' loaded models).');
+      else console.warn('LM Studio model catalog unavailable (no compatible loaded models).');
+    } catch (error) {
+      console.warn('LM Studio model catalog unavailable. Check Server Settings, URL and token.',
+        /^HTTP \d{3}$/.test(error.message) ? error.message : '');
     }
   }
   return models;
@@ -156,11 +208,30 @@ export function chatOptions(provider, body) {
 }
 
 export function upstreamRequest(provider, input, maxOutputTokens, options = {}, signal) {
-  return fetch(provider.url, {
+  if (provider.plainChat) options = {};
+  const init = {
     method:'POST', redirect:'error', signal,
-    headers:{Authorization:`Bearer ${provider.apiKey}`, 'Content-Type':'application/json', Accept:'text/event-stream'},
+    headers:{...(provider.apiKey ? {Authorization:`Bearer ${provider.apiKey}`} : {}), 'Content-Type':'application/json', Accept:'text/event-stream'},
     body:JSON.stringify({model:provider.model, input, stream:true, store:false, max_output_tokens:maxOutputTokens,
       ...options}),
+  };
+  if (provider.prefix !== 'LMSTUDIO') return fetch(provider.url, init);
+  // Local prefill can exceed fetch's five-minute idle timeout. Keep cancellation
+  // tied to the originating Codex request, and never follow redirects.
+  return new Promise((resolve,reject)=>{
+    const req = httpRequest(provider.url, {
+      method:'POST',signal,agent:false,
+      headers:{...init.headers,'Content-Length':Buffer.byteLength(init.body)},
+    }, res=>{
+      if (res.statusCode>=300 && res.statusCode<400 || res.statusCode===204 || res.statusCode===205) {
+        res.resume();
+        reject(Error('Unexpected LM Studio response '+res.statusCode));
+        return;
+      }
+      resolve(new Response(Readable.toWeb(res),{status:res.statusCode,headers:res.headers}));
+    });
+    req.on('error',reject);
+    req.end(init.body);
   });
 }
 

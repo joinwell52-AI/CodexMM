@@ -6,7 +6,7 @@ import {createServer} from 'node:net';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseEnv, promisify} from 'node:util';
-import {configuredProviders, loadProviders, discoverModels} from './real-responses.mjs';
+import {configuredProviders, loadProviders, discoverModels, discoverLMStudio} from './real-responses.mjs';
 import {loadAgentProviders} from './agent-providers.mjs';
 import {windows, mac, profile, envFile, state, agentPath, unixDesktop} from './platform.mjs';
 
@@ -116,7 +116,10 @@ async function checkProviders(indices) {
     const name = ['DEEPSEEK','ARK','Cursor','Antigravity'][index];
     let count = 0, reason = 'connection';
     try {
-      if (index < 2) {
+      if (index === 4) {
+        count = (await discoverLMStudio(candidate)).length;
+        reason = 'empty';
+      } else if (index < 2) {
         const provider = api.find(p => p.prefix === name);
         if (!provider) reason = 'settings';
         else count = (await discoverModels(provider)).length;
@@ -166,19 +169,17 @@ async function start() {
   }
   const flags = ['--workspace-profile', '--chat', '--vision', '--allow-other-images', '--new-chat'];
   const health = await pickerHealth(port);
+  let refreshNeeded = false;
   if (isOurProfile(health)) {
     const catalog = await stat(join(profile,'codex','models.json'));
-    if ((await stat(envFile)).mtimeMs > catalog.mtimeMs) {
-      throw Error(localized('Settings saved. Fully quit the running CodexMM instance, then reopen it to refresh the model list.',
-        '配置已保存。请完全退出正在运行的 CodexMM，再重新打开以刷新模型列表。'));
-    }
+    refreshNeeded = (await stat(envFile)).mtimeMs > catalog.mtimeMs;
     flags.push('--attach');
   }
   else {
     const settings = parseEnv((await readFile(envFile,'utf8')).replace(/^\uFEFF/,''));
     const cli = await agentPath(settings.ANTIGRAVITY_CLI || process.env.ANTIGRAVITY_CLI);
     if (!configuredProviders(settings).length && !(settings.CURSOR_API_KEY || process.env.CURSOR_API_KEY)?.trim()
-        && !process.env.CURSOR_KEY_FILE && !settings.CURSOR_KEY_FILE &&
+        && !settings.LMSTUDIO_BASE_URL?.trim() && !process.env.CURSOR_KEY_FILE && !settings.CURSOR_KEY_FILE &&
         !await access(cli).then(()=>true,()=>false) &&
         !await access(join(profile,'agent-providers.env')).then(()=>true,()=>false)) {
       console.error(localized('Configure one provider in .env to begin.', '请在 .env 中配置任意一家模型服务。'));
@@ -198,7 +199,11 @@ async function start() {
   const entry = fileURLToPath(new URL('./desktop-live.mjs', import.meta.url));
   await run(process.execPath, [entry, desktop, ...flags]);
   // Open the existing window first so a tray-only instance can still be quit.
-  if (flags.includes('--attach') && health.desktopPolicy == null && !process.exitCode) {
+  if (refreshNeeded && !process.exitCode) {
+    process.exitCode = 44;
+    console.error(localized('Settings saved. Choose File > Quit in the reopened CodexMM window and relaunch to refresh models.',
+      '配置已保存。请在重新打开的 CodexMM 窗口选择「文件 → 退出」，再启动以刷新模型列表。'));
+  } else if (flags.includes('--attach') && health.desktopPolicy == null && !process.exitCode) {
     process.exitCode = 44;
     console.error(localized(
       'An older CodexMM instance is still running. Save your work, choose File > Quit or Exit in that window, then reopen CodexMM. Closing the window alone may leave it running.',
@@ -214,7 +219,7 @@ try {
   if (args.length === 0 || !windows) await initialize();
   if (!windows && args[0] === '--init') console.log(envFile);
   else if (args.length === 0) await start();
-  else if (args.length === 2 && args[0] === '--check' && /^[0-3](,[0-3]){0,3}$/.test(args[1]))
+  else if (args.length === 2 && args[0] === '--check' && /^[0-4](,[0-4]){0,4}$/.test(args[1]))
     await checkProviders([...new Set(args[1].split(',').map(Number))]);
   else throw Error(localized('Use the CodexMM shortcut or run Start-CodexMM.cmd.', '请从 CodexMM 快捷方式启动，或运行 Start-CodexMM.cmd。'));
 } catch (error) {

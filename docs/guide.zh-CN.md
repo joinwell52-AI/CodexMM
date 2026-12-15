@@ -2,11 +2,33 @@
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.3.6
+# Codex多模型启动器 v0.3.7
 
-**CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer 和 Antigravity 模型。桌面快捷方式名为 **CodexMM**。
+**CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer、Antigravity 和 LM Studio 本地模型。桌面快捷方式名为 **CodexMM**。
 
-## v0.3.6 更新内容 · 2026 年 12 月 15 日
+## v0.3.7 更新内容 · 2026 年 12 月 15 日
+
+### LM Studio
+
+**本地小模型也能直接在 Codex 面板聊天。** 每个已加载的本地聊天模型有两个选项。
+
+- **纯聊天**保留当前对话中的用户消息和助手回复，跳过工具说明、工具结果、开发者指令和交接摘录。适合日常问答，不会调用 MCP 或执行命令。
+- **工具**保留 Codex 和 MCP 工具。需要模型支持工具调用，并留出足够的上下文空间。
+
+1. 在 LM Studio 加载聊天模型，开启 Local Server，记下 **Reachable at** 的地址。只列出已加载的聊天模型，排除向量模型。
+2. Windows 打开「模型设置 → LM Studio」，填写该地址。未启用认证时留空 API Token，启用后只填令牌原文。点击「保存」检查模型列表，再点「进入 Codex」。
+3. macOS、Linux 或使用高级设置时，在 CodexMM 的 `.env` 中加入以下两行。端口按实际情况修改，仅支持本机回环地址。
+
+```dotenv
+LMSTUDIO_BASE_URL=http://127.0.0.1:18999/v1
+LMSTUDIO_API_KEY=
+```
+
+更换模型或修改配置后，从独立窗口的「文件 → 退出」完全退出 CodexMM，再启动。切回云端模型时，当前聊天历史可能发给所选服务。敏感内容请保留在单独的本地聊天中。
+
+**Windows 实测**　在同一台电脑上发送“你好”，原请求携带 51 个工具定义，共 15,946 个输入 token。纯聊天转发了 0 个工具定义，输入降到 13 个 token。实际速度取决于模型、硬件和排队情况。
+
+## v0.3.6 功能回顾
 
 ### 四路模型自动交接
 
@@ -26,7 +48,7 @@
 
 图片报错会核对请求中是否真的有图片，并区分历史图片、本轮上传和工具返回的图片。重试时可用占位符替代历史图片，保留本轮附件。上述兼容处理每次请求最多重试两次。
 
-升级后，在启动页确认 **v0.3.6**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
+升级后，在启动页确认 **v0.3.7**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
 
 ### Windows 覆盖升级
 
@@ -53,7 +75,7 @@
 - macOS 数据目录是 `~/Library/Application Support/CodexMM`，Linux 是 `~/.local/share/codexmm`。其中的 `.env` 含明文密钥，请勿分享。找不到官方应用时，在其中设置 `CODEXMM_DESKTOP` 为可执行文件绝对路径。日志位于同目录的 `launcher.log`。
 - 卸载时将 Mac 应用移到废纸篓，或运行 `sudo apt remove codexmm` / `sudo dnf remove codexmm`。这会保留个人数据。
 
-[查看 v0.3.6 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.6)
+[查看 v0.3.7 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.7)
 
 ## Windows 卸载与故障排除
 
@@ -64,13 +86,13 @@
 
 ## Windows 启动与配置
 
-- **新增启动说明页。** 四路服务分别显示配置状态，可直接进入各自的设置。自动检测到 Antigravity CLI 时会显示路径，无需重复输入。
+- **新增启动说明页。** 五路服务分别显示配置状态，可直接进入各自的设置。自动检测到 Antigravity CLI 时会显示路径，无需重复输入。
 - **先检查，再保存。** 可连续填写多家服务。点击「保存」会查询每家修改过的服务的模型目录，全部通过才更新配置。失败时保留原配置。检查不会发送聊天消息，也不能确认剩余额度或实际推理权限。
 - **保存和启动分开。** 保存后不会自动打开 Codex，准备好再点「进入 Codex」。如果后台仍在运行旧网关，请完全退出 CodexMM 后再打开，刷新模型列表。
 
 **从旧版升级**时，请先退出 CodexMM，再运行安装包，沿用原安装目录即可保留 `.env` 和聊天记录。
 
-![启动说明与四路服务设置入口](assets/setup-welcome-zh-CN.png)
+![旧版启动页示例，当前版本另有 LM Studio 入口](assets/setup-welcome-zh-CN.png)
 
 ## 为什么做 CodexMM
 
@@ -86,9 +108,9 @@
 
 安装向导、开始菜单配置入口和启动提示支持简体中文及英语，随 Windows 语言显示。Codex 聊天界面使用 Codex 自己的语言设置。
 
-## 四路模型配置图解
+## 五路模型配置
 
-[DeepSeek](#deepseek) · [豆包](#豆包) · [Cursor Composer](#cursor-composer) · [Antigravity](#antigravity)
+[DeepSeek](#deepseek) · [豆包](#豆包) · [Cursor Composer](#cursor-composer) · [Antigravity](#antigravity) · [LM Studio](#lm-studio)
 
 **任选一家即可启动。** 可以在下拉框切换服务，连续填写后统一保存。点击聊天输入框旁的模型名即可切换型号。勾选「下次直接启动」后，可从「开始菜单 → CodexMM → 启动说明」恢复说明页。
 
