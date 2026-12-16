@@ -1,5 +1,5 @@
 import {execFile, spawn} from 'node:child_process';
-import {desktopSettings,waitForLocaleNetwork} from './desktop-settings.mjs';
+import {desktopSettings,waitForLocaleNetwork,withChineseLocale} from './desktop-settings.mjs';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {access, mkdir, mkdtemp, writeFile, readdir, readFile, realpath, rename, appendFile} from 'node:fs/promises';
@@ -83,7 +83,9 @@ if (gpt) {
   providers.push({provider:'OpenAI',alias:model,model,url:new URL('https://api.openai.com/v1/responses'),
     apiKey,thinking:{reasoning:{effort:'low'}}});
 }
-const startup = desktopSettings(persistent, hasConfig ? await readFile(configPath,'utf8') : '');
+const loadChinese = windows && persistent && !attach && process.env.CODEXMM_LOAD_CHINESE === '1';
+const savedConfig = hasConfig ? await readFile(configPath,'utf8') : '';
+const startup = desktopSettings(persistent, loadChinese ? withChineseLocale(savedConfig) : savedConfig);
 let localeNetwork = 'skip';
 const env = {PATH:process.env.PATH, SYSTEMROOT:process.env.SystemRoot,
   WINDIR:process.env.WINDIR, ComSpec:process.env.ComSpec, ProgramData:process.env.ProgramData,
@@ -366,6 +368,7 @@ if (hasConfig && !attach) {
     throw Error('Unexpected provider config in isolated directory');
   }
   let next = original.replace(/^base_url = "http:\/\/127\.0\.0\.1:\d+\/v1"$/m,routeLine);
+  if (loadChinese) next = withChineseLocale(next);
   if (persistent) {
     next = next.replace(/^web_search = "disabled"\r?\nproject_doc_max_bytes = 0\r?\ncheck_for_update_on_startup = false$/m,
       'check_for_update_on_startup = false')

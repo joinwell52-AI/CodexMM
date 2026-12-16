@@ -10,6 +10,19 @@ using System.Text.RegularExpressions;
 
 internal static class Launcher
 {
+    private static bool loadChinese;
+
+    static bool LocalRuntimeActive(string app) {
+        string runtime=Path.Combine(app,"runtime","node.exe");
+        foreach(var p in Process.GetProcessesByName("node")) {
+            using(p) {
+                try {
+                    if(String.Equals(p.MainModule.FileName,runtime,StringComparison.OrdinalIgnoreCase)) return true;
+                } catch(InvalidOperationException) {} catch(System.ComponentModel.Win32Exception) {}
+            }
+        }
+        return false;
+    }
     private static readonly string VersionLabel = "v" + typeof(Launcher).Assembly.GetName().Version.ToString(3);
     private static bool Chinese { get { return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh"; } }
 
@@ -26,12 +39,13 @@ internal static class Launcher
             if (Array.IndexOf(args, "--settings") >= 0) {
                 Configure(app, false);
                 return;
-            } else if (Array.IndexOf(args, "--welcome") >= 0 || !File.Exists(Path.Combine(app,".skip-welcome"))) {
+            } else if (Array.IndexOf(args, "--welcome") >= 0 || !File.Exists(Path.Combine(app,".skip-welcome")) || LocalRuntimeActive(app)) {
                 if (!Welcome(app)) return;
             }
             bool allowOffline=false;
             while (true)
             {
+            if(loadChinese)DesktopRestart.Stop(app);
             int result;
             var start = new ProcessStartInfo(Path.Combine(app, "runtime", "node.exe"),
                 "\"" + Path.Combine(app, "codex-windows.mjs") + "\"");
@@ -39,6 +53,7 @@ internal static class Launcher
             start.UseShellExecute = false;
             start.CreateNoWindow = true;
             start.EnvironmentVariables["CODEXMM_GUI"]="1";
+            start.EnvironmentVariables["CODEXMM_LOAD_CHINESE"]=loadChinese?"1":"0";
             start.EnvironmentVariables["CODEXMM_LOCALE_CHECK"]=allowOffline?"continue":"check";
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
@@ -93,6 +108,9 @@ internal static class Launcher
                 process.BeginErrorReadLine();
                 process.WaitForExit();
                 result = process.ExitCode;
+                if (result == 47) {
+                    throw new IOException(T("另一个 CodexMM 实例刚刚启动，本次中文加载已停止。请重新点击「加载中文」。", "Another CodexMM instance just started. Choose Load Chinese again."));
+                }
                 if (result == 45) {
                     var choice=MessageBox.Show("已选择简体中文。暂时无法连接桌面配置服务，继续打开可能显示英文。\n\n是：检查网络后重试\n否：立即离线打开\n取消：暂不启动","CodexMM · 界面语言",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Information);
                     if(choice==DialogResult.Cancel) return;
@@ -182,7 +200,8 @@ internal static class Launcher
                 Configure(app,false);
                 continue;
             }
-            if(result!=DialogResult.OK)return false;
+            loadChinese=result==DialogResult.Retry;
+            if(!loadChinese && result!=DialogResult.OK)return false;
             if(skipNext)File.WriteAllText(marker,"1");
             else if(File.Exists(marker))File.Delete(marker);
             return true;
@@ -215,7 +234,7 @@ internal static class Launcher
             form.Font=new Font("Microsoft YaHei UI",10);
             form.AutoScaleMode=AutoScaleMode.Dpi;
             form.AutoScaleDimensions=new SizeF(96,96);
-            form.ClientSize=new Size(616,500);
+            form.ClientSize=new Size(616,554);
             form.StartPosition=FormStartPosition.CenterScreen;
             form.FormBorderStyle=FormBorderStyle.FixedDialog;
             form.MaximizeBox=false;
@@ -250,9 +269,13 @@ internal static class Launcher
                 Text=!any?T("点击「配置模型」添加服务。已有 Gemini 订阅？安装并登录 Antigravity CLI 后即可自动检测。","Choose Model settings to add a provider. For Gemini, install and sign in to Antigravity CLI."):
                     ready[3]?T("已检测到 Antigravity CLI，无需填写路径。","Antigravity CLI detected. No path entry needed.")+Environment.NewLine+cli:
                     T("启动时会查询账号可用的模型。要添加其他服务，请点击「配置模型」。","Available models are checked at launch. Use Model settings to add another provider.")});
-            var skip=new CheckBox {Left=28,Top=437,Width=218,Height=34,Checked=skipNext,Text=T("下次直接启动","Skip this screen next time")};
-            var settings=new Button {Left=267,Top=432,Width=151,Height=43,Text=T("配置模型","Model settings"),DialogResult=DialogResult.Yes};
-            var launch=new Button {Left=430,Top=432,Width=158,Height=43,Text=T("进入 Codex","Open Codex"),Enabled=any,DialogResult=DialogResult.OK};
+            var chinese=new Button {Left=430,Top=423,Width=158,Height=43,Text="加载中文",Enabled=any,DialogResult=DialogResult.Retry};
+            form.Controls.Add(chinese);
+            form.Controls.Add(new Label {Left=28,Top=423,Width=390,Height=43,ForeColor=muted,TextAlign=ContentAlignment.MiddleLeft,
+                Text=T("先保存工作。加载中文会自动退出并重启此 CodexMM。","Save work first. Load Chinese exits and restarts this CodexMM.")});
+            var skip=new CheckBox {Left=28,Top=491,Width=218,Height=34,Checked=skipNext,Text=T("下次直接启动","Skip this screen next time")};
+            var settings=new Button {Left=267,Top=486,Width=151,Height=43,Text=T("配置模型","Model settings"),DialogResult=DialogResult.Yes};
+            var launch=new Button {Left=430,Top=486,Width=158,Height=43,Text=T("进入 Codex","Open Codex"),Enabled=any,DialogResult=DialogResult.OK};
             var primary=any?launch:settings;
             primary.FlatStyle=FlatStyle.Flat; primary.BackColor=blue; primary.ForeColor=Color.White;
             form.Controls.AddRange(new Control[]{skip,settings,launch});

@@ -1,3 +1,16 @@
+export function withChineseLocale(config) {
+  const nl = config.includes('\r\n') ? '\r\n' : '\n';
+  const setting = 'localeOverride = "zh-CN"';
+  const header = /^[ \t]*\[desktop\][ \t]*(?:#.*)?$/m.exec(config);
+  if (!header) return config + (config && !config.endsWith('\n') ? nl : '') + '[desktop]' + nl + setting + nl;
+  const offset = header.index + header[0].length;
+  const tail = config.slice(offset);
+  const section = tail.split(/^[ \t]*\[/m,1)[0];
+  const key = /^([ \t]*localeOverride[ \t]*=[ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*')/m;
+  if (!key.test(section)) return config.slice(0,offset) + nl + setting + tail;
+  return config.slice(0,offset) + section.replace(key,'$1"zh-CN"') + tail.slice(section.length);
+}
+
 // The profile and the network policy are independent. Keep the offline proxy
 // confined to the non-persistent lab harness.
 export function desktopSettings(persistent, config, source = process.env,

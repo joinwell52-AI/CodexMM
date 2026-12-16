@@ -88,8 +88,9 @@ def build_installer(upstream, output_dir, iscc, chinese_messages):
         shutil.copyfile(icon_path, payload / 'CodexMM-classic.ico')
         csc = Path(os.environ['SystemRoot']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
         subprocess.run([str(csc), '/nologo', '/target:winexe', '/optimize+', '/codepage:65001',
-                        '/reference:System.Windows.Forms.dll', f'/win32icon:{icon_path}',
+                        '/reference:System.Windows.Forms.dll', '/reference:System.Management.dll', f'/win32icon:{icon_path}',
                         f'/out:{payload / "Start-CodexMM.exe"}', str(installer / 'launcher.cs'),
+                        str(installer / 'desktop-restart.cs'),
                         str(launcher_version_source(installer, build))], check=True)
 
         cleanup = payload / 'CodexMM-Cleanup.exe'

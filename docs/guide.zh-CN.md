@@ -2,13 +2,18 @@
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.3.8
+# Codex多模型启动器 v0.3.9
 
 **CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer、Antigravity 和 LM Studio 本地模型。桌面快捷方式名为 **CodexMM**。
 
-## v0.3.8 更新内容 · 2026 年 12 月 16 日
+## v0.3.9 更新内容 · 2026 年 12 月 16 日
 
-- **Windows 简体中文启动。** 启动器将语言偏好传给桌面端。连接检查失败时，可重试或直接离线打开。离线时桌面端仍可能显示英文。如果后台仍有旧实例，请保存工作，在 CodexMM 窗口选择「文件 → 退出」（File → Exit），再重新打开。
+- **加载中文时自动重启当前 CodexMM。** 保存工作后，在启动页点击「加载中文」。启动器仅正常退出此安装目录对应的独立配置实例，等待后台网关结束，再以简体中文启动；其他 Codex 配置窗口保持运行。应用拒绝退出时会停止加载，不强杀。
+- **记住中文选择。** 后续启动保留简体中文偏好。新增 Windows 进程隔离与取消退出测试，验证重启范围。
+
+## v0.3.8 功能回顾
+
+- **Windows 简体中文启动。** 先保存工作，再点「加载中文」；启动器会正常退出当前安装目录对应的 CodexMM，等待网关结束后加载中文并重启，其他 Codex 配置窗口不受影响。若应用拒绝退出，本次加载会停止，不会强杀。连接检查失败时，可重试或直接离线打开；离线时桌面端仍可能显示英文。
 - **LM Studio 按需启动。** 当本地端口拒绝连接且有其他模型可用时，启动器会跳过 LM Studio 并记录日志，不再弹出警告。要用本地模型，请先开启 Local Server，再重新打开 CodexMM。
 
 ### LM Studio
@@ -51,7 +56,7 @@ LMSTUDIO_API_KEY=
 
 图片报错会核对请求中是否真的有图片，并区分历史图片、本轮上传和工具返回的图片。重试时可用占位符替代历史图片，保留本轮附件。上述兼容处理每次请求最多重试两次。
 
-升级后，在启动页确认 **v0.3.8**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
+升级后，在启动页确认 **v0.3.9**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
 
 ### Windows 覆盖升级
 
@@ -78,7 +83,7 @@ LMSTUDIO_API_KEY=
 - macOS 数据目录是 `~/Library/Application Support/CodexMM`，Linux 是 `~/.local/share/codexmm`。其中的 `.env` 含明文密钥，请勿分享。找不到官方应用时，在其中设置 `CODEXMM_DESKTOP` 为可执行文件绝对路径。日志位于同目录的 `launcher.log`。
 - 卸载时将 Mac 应用移到废纸篓，或运行 `sudo apt remove codexmm` / `sudo dnf remove codexmm`。这会保留个人数据。
 
-[查看 v0.3.8 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.8)
+[查看 v0.3.9 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.9)
 
 ## Windows 卸载与故障排除
 

@@ -171,6 +171,11 @@ async function start() {
   const health = await pickerHealth(port);
   let refreshNeeded = false;
   if (isOurProfile(health)) {
+    // Reattaching only opens another window in the original language.
+    if (windows && process.env.CODEXMM_LOAD_CHINESE === '1') {
+      process.exitCode = 47;
+      return;
+    }
     const catalog = await stat(join(profile,'codex','models.json'));
     refreshNeeded = (await stat(envFile)).mtimeMs > catalog.mtimeMs;
     flags.push('--attach');

@@ -7,7 +7,19 @@ import {join} from 'node:path';
 import {handoffStore} from './handoff.mjs';
 import {relayCodexStream,withHandoff} from './codex-responses.mjs';
 import {agentPrompt} from './agent-providers.mjs';
-import {desktopSettings} from './desktop-settings.mjs';
+import {desktopSettings,withChineseLocale} from './desktop-settings.mjs';
+test('Load Chinese persists only the desktop language and survives subsequent launches',()=>{
+  for(const nl of ['\n','\r\n']) {
+    const before = ['[desktop] # UI',"localeOverride = 'en-US' # preference",'[other]','localeOverride = "en"'].join(nl);
+    const after = withChineseLocale(before);
+    assert.equal(after,before.replace("'en-US'",'"zh-CN"'));
+    for(const config of ['',after,'[desktop]'+nl+'[other]'+nl+'localeOverride = "en"','[windows]']) {
+      const saved = withChineseLocale(config);
+      assert.equal(withChineseLocale(saved),saved);
+      assert.deepEqual(desktopSettings(true,saved,{},'en-US').flags,['--lang=zh-CN']);
+    }
+  }
+});
 import {discoverLMStudio,localModes} from './real-responses.mjs';
 import {createServer as createLocalTestServer} from 'node:http';
 

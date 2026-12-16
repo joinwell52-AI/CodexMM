@@ -42,6 +42,10 @@ jobs:
           curl.exe -fsSL --retry 3 https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip -o node.zip
           python package-windows.py node.zip --iscc "$compiler\ISCC.exe" --zh-cn "$PWD\zh.isl"
           if ($LASTEXITCODE) { throw 'Packaging failed' }
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Management.dll /out:restart-test.exe installer\desktop-restart.cs installer\desktop-restart.test.cs
+          if ($LASTEXITCODE) { throw 'Restart test compile failed' }
+          .\restart-test.exe
+          if ($LASTEXITCODE) { throw 'Restart tests failed' }
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /main:CleanupTest /codepage:65001 /reference:System.Management.dll /out:test.exe installer\cleanup.cs installer\cleanup.test.cs
           if ($LASTEXITCODE) { throw 'Test compile failed' }
           .\test.exe --test
