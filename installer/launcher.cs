@@ -29,6 +29,7 @@ internal static class Launcher
             } else if (Array.IndexOf(args, "--welcome") >= 0 || !File.Exists(Path.Combine(app,".skip-welcome"))) {
                 if (!Welcome(app)) return;
             }
+            bool allowOffline=false;
             while (true)
             {
             int result;
@@ -38,6 +39,7 @@ internal static class Launcher
             start.UseShellExecute = false;
             start.CreateNoWindow = true;
             start.EnvironmentVariables["CODEXMM_GUI"]="1";
+            start.EnvironmentVariables["CODEXMM_LOCALE_CHECK"]=allowOffline?"continue":"check";
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
             start.StandardOutputEncoding = Encoding.UTF8;
@@ -80,6 +82,7 @@ internal static class Launcher
                                 output.Data.Contains("no compatible")||output.Data.Contains("no Composer")?T("未查到可用模型","No eligible models"):
                                 output.Data.Contains("activation lookup")?T("开通状态查询失败，请检查 AK/SK","Check Ark activation access keys"):
                                 output.Data.Contains("configuration invalid")?T("请检查服务地址和模型 ID","Check endpoint and model ID"):
+                                issue.Groups[1].Value=="LM Studio"?T("请检查本地服务、端口和令牌","Check local server, port and token"):
                                 T("查询失败，请检查网络和账号权限","Check connection and account access");
                             failures.Add((issue.Groups[1].Value=="ARK"?T("豆包","Doubao"):issue.Groups[1].Value)+"  "+code.Value+"  "+reason);
                         }
@@ -90,6 +93,16 @@ internal static class Launcher
                 process.BeginErrorReadLine();
                 process.WaitForExit();
                 result = process.ExitCode;
+                if (result == 45) {
+                    var choice=MessageBox.Show("已选择简体中文。暂时无法连接桌面配置服务，继续打开可能显示英文。\n\n是：检查网络后重试\n否：立即离线打开\n取消：暂不启动","CodexMM · 界面语言",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Information);
+                    if(choice==DialogResult.Cancel) return;
+                    allowOffline=choice==DialogResult.No;
+                    continue;
+                }
+                if (result == 46) {
+                    if(MessageBox.Show("当前 CodexMM 在离线时启动，重新打开窗口会沿用原来的语言。若仍是英文，请保存工作，在独立窗口选 File → Exit 完全退出后点「重试」。","CodexMM · 界面语言",MessageBoxButtons.RetryCancel,MessageBoxIcon.Information)==DialogResult.Retry) continue;
+                    return;
+                }
                 if (result == 44)
                 {
                     var refresh = T(

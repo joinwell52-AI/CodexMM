@@ -180,7 +180,9 @@ export async function discoverDesktopProviders() {
       if (routes.length) console.log('LM Studio model catalog refreshed ('+routes.length+' loaded models).');
       else console.warn('LM Studio model catalog unavailable (no compatible loaded models).');
     } catch (error) {
-      console.warn('LM Studio model catalog unavailable. Check Server Settings, URL and token.',
+      if ((error.cause?.code ?? error.code)==='ECONNREFUSED' && models.length) {
+        console.log('LM Studio local server refused connection. Skipping optional provider.');
+      } else console.warn('LM Studio model catalog unavailable. Check Server Settings, URL and token.',
         /^HTTP \d{3}$/.test(error.message) ? error.message : '');
     }
   }

@@ -70,6 +70,21 @@ test('LM Studio discovers loaded chat instances only and keeps auth optional',as
   await assert.rejects(discoverLMStudio({LMSTUDIO_BASE_URL:'http://example.com'},mock),/loopback/);
 });
 
+test('locale readiness retries transient failures and respects proxy and language', async () => {
+  const {waitForLocaleNetwork}=await import('./desktop-settings.mjs');
+  let calls=0;
+  const probe=async()=>++calls===2;
+  for(const settings of [desktopSettings(false,''),desktopSettings(true,'',{},'en-US'),
+    desktopSettings(true,'',{HTTPS_PROXY:'http://localhost:8888'},'zh-CN')])
+    assert.equal(await waitForLocaleNetwork(settings,probe),'skip');
+  assert.equal(calls,0);
+  const settings=desktopSettings(true,'',{},'zh-CN');
+  assert.equal(settings.env.LANG,'zh_CN.UTF-8');
+  assert.equal(await waitForLocaleNetwork(settings,probe),'ready');
+  assert.equal(await waitForLocaleNetwork(settings,probe),'offline');
+  assert.equal(calls,5);
+});
+
 test('production desktop uses the saved language and normal networking', () => {
   const config = '[desktop]\r\nlocaleOverride = "zh-CN"\r\n[other]\r\nlocaleOverride = "fr"';
   const normal = desktopSettings(true,config,{DEEPSEEK_API_KEY:'private'},'en-US');

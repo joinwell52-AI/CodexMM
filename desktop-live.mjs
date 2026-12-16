@@ -1,5 +1,5 @@
 import {execFile, spawn} from 'node:child_process';
-import {desktopSettings} from './desktop-settings.mjs';
+import {desktopSettings,waitForLocaleNetwork} from './desktop-settings.mjs';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {access, mkdir, mkdtemp, writeFile, readdir, readFile, realpath, rename, appendFile} from 'node:fs/promises';
@@ -84,6 +84,7 @@ if (gpt) {
     apiKey,thinking:{reasoning:{effort:'low'}}});
 }
 const startup = desktopSettings(persistent, hasConfig ? await readFile(configPath,'utf8') : '');
+let localeNetwork = 'skip';
 const env = {PATH:process.env.PATH, SYSTEMROOT:process.env.SystemRoot,
   WINDIR:process.env.WINDIR, ComSpec:process.env.ComSpec, ProgramData:process.env.ProgramData,
   TEMP:root, TMP:root, HOME:root, USERPROFILE:process.env.USERPROFILE, APPDATA:process.env.APPDATA,
@@ -188,7 +189,7 @@ function attachHandoff(req,res,body,routed) {
 }
 const server = createServer(async (req,res) => {
   if (req.method === 'GET' && req.url === '/v1/picker-health') {
-    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({profile:root,models:models.length,desktopPolicy:1}));
+    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({profile:root,models:models.length,desktopPolicy:1,localeNetwork}));
     return;
   }
   if (req.method === 'GET' && new URL(req.url,'http://localhost').pathname === '/v1/models') {
@@ -398,6 +399,14 @@ if (gatewayOnly) {
   if (persistent) {
     if (!attach && process.env.CODEXMM_GUI === '1') console.error('CODEXMM_DISCOVERY_DONE');
     console.log(`Picker gateway ready at http://127.0.0.1:${port}/v1 (${models.length} models).`);
+  }
+  if (windows && persistent && !attach && startup.locale==='zh-CN') {
+    localeNetwork=await waitForLocaleNetwork(startup);
+    console.log('CodexMM zh-CN startup network: '+localeNetwork);
+    if (localeNetwork==='offline' && process.env.CODEXMM_LOCALE_CHECK==='check') {
+      server.close();
+      process.exit(45);
+    }
   }
   const flags = [`--user-data-dir=${userData}`,...startup.flags];
   if (thread) flags.push(`codex://threads/${thread}`);
