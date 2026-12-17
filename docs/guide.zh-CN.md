@@ -4,6 +4,10 @@
 
 # Codex多模型启动器 v0.3.10
 
+**[国产模型实测｜用 DeepSeek V4.1 Flash 从定时采集到公众号发表，模型费估算约 10.18 元](wechat-field-report.zh-CN.md)**
+
+看 CodexMM 如何让模型用上 Codex 定时任务和 Windows 上的 Computer Use，以及编辑在哪几步接手。[查看最终推文](https://mp.weixin.qq.com/s/zkvEDyyi6jEJltmb2J_u4Q)
+
 **CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer、Antigravity 和 LM Studio 本地模型。桌面快捷方式名为 **CodexMM**。
 
 ## 为什么做 CodexMM

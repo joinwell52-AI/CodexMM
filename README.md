@@ -4,6 +4,8 @@
 
 # CodexMM Launcher v0.3.10
 
+**[How DeepSeek V4.1 Flash went from a scheduled briefing to a published WeChat article](docs/wechat-field-report.md)** · Estimated model cost **CNY 10.18**. See how CodexMM, Computer Use on Windows and a human editor shared the work. [中文实测](docs/wechat-field-report.zh-CN.md)
+
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, Antigravity, and local LM Studio models into its native model picker. The Windows shortcut is named **CodexMM**.
 
 ## Why CodexMM
