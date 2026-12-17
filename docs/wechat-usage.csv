@@ -1,4 +1,0 @@
-stage,rate_band,input_tokens,cached_input_tokens,uncached_input_tokens,output_tokens,cached_cny_per_million,uncached_cny_per_million,output_cny_per_million,estimated_cny
-research_and_writing,peak,23062629,22773248,289381,128702,0.04,2,8,2.51930792
-wechat_before_noon,peak,76941014,76442368,498646,159076,0.04,2,8,5.32759472
-wechat_after_noon,off_peak,81821702,81414272,407430,74540,0.02,1,4,2.33387544

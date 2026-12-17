@@ -1,16 +1,26 @@
-# What did it cost to take a WeChat article from a scheduled briefing to publication with DeepSeek V4.1 Flash?
+# CodexMM in practice: Can a third-party model take a scheduled briefing all the way to WeChat publication?
 
 [中文实测](wechat-field-report.zh-CN.md) · [CodexMM](../README.md) · Windows, December 17, 2026
 
-At 12:30, our article was in the WeChat publication history. The headline matched. So did the time. The status still said **Under review**. Less than a minute later it changed to **Published**. We had DeepSeek open the permanent link to see what a reader would get.
+We scheduled two jobs in a Codex chat in the morning. By 10:01 we had an illustrated industry article. Around noon, our editor asked for two rounds of picture changes in chat, approved the preview and scanned a QR code.
 
-You can [read the published car rental industry article on WeChat](https://mp.weixin.qq.com/s/zkvEDyyi6jEJltmb2J_u4Q) in Chinese and compare the cover and illustrations with the editorial decisions below.
+[Open the car rental article we published on WeChat](https://mp.weixin.qq.com/s/zkvEDyyi6jEJltmb2J_u4Q) and take a look at the rental location in the lead photo. Our editor picked it after reviewing two earlier versions.
 
-We picked a low-cost Chinese model, **DeepSeek V4.1 Flash**, to find out where the money goes when a model stays on the job beyond the first draft. Our estimated model cost was **CNY 2.52 for research and writing, plus CNY 7.66 for editing, revisions and publication checks in WeChat**. That comes to **CNY 10.18** for this run. About three quarters went to work that began after the draft was ready.
+**We built CodexMM so people could choose their model and keep working in the Codex desktop app**, with its chat panel, message queue, scheduled tasks and tools.
 
-## Two morning jobs in one Codex chat
+For this run we used **DeepSeek V4.1 Flash**, one of the most affordable Chinese models available to us.
 
-We used our open-source launcher, **CodexMM**, to open the installed Codex desktop app with a separate profile and select DeepSeek in the native model picker. A local gateway routes requests to the model and passes its tool requests back to Codex for execution. See the [launcher code](../desktop-live.mjs).
+## Keep the conversation and tools when you switch models
+
+CodexMM opens the installed desktop app with a separate profile. Configured models appear in the native picker. You can discuss a story angle with one model and switch to another in the same chat to revise the outline. While a turn is running, you can use Queue to leave a follow-up such as “Add a chart showing changes in fleet size.”
+
+The [local gateway](../desktop-live.mjs) routes the request to the selected model. The model decides which file to read, command to run or page to inspect. Codex runs available tools under the chat’s permissions and returns the results so the model can decide what to do next.
+
+You can also configure **MCP tools** in the separate CodexMM profile. For example, after setting up Weixin Bridge, authorizing WeChat and registering a chat, an editor away from the computer can send feedback from WeChat to that chat’s queue.
+
+We kept the same model throughout this run. Weixin Bridge handles chat delivery. For the actual publishing work here, **Computer Use operated the WeChat web editor**.
+
+## Two scheduled jobs handed work over through local files
 
 We scheduled a daily car rental news briefing and a second job to read that day's research and turn it into an illustrated article for mobile readers. Codex posted both results back to the chat where we set up the jobs. All times below are Beijing time.
 
@@ -21,29 +31,31 @@ We scheduled a daily car rental news briefing and a second job to read that day'
 | 09:55:55, scheduled for 09:50 | Writing started | A recorded command read the day's research file |
 | 10:01:09 | First draft completed | `article.md`, `article.html`, two photos and six SVG charts |
 
+The research job used local commands including `curl.exe` and `Invoke-WebRequest` to fetch web pages. The writing job listed the day’s files and read `research.md`. Keeping the material on disk let the editor inspect sources or hand the draft to a different chat.
+
 All eight image paths in the HTML resolved to local files. The first job finished 8 minutes and 57 seconds before the next one started. For a repeat run, we would tell the second job to stop and notify the editor if today's file is missing. Two scheduled times alone give no guarantee that the research will be ready.
 
 ## Getting the draft into WeChat
 
 At 11:31, we opened a separate publishing conversation and asked for a draft to review. The files connected the two chats. An editor decided when to start the second stage.
 
-This is where **Computer Use on Windows** came in. Through Codex tools, DeepSeek inspected browser tabs, found the signed-in WeChat Official Accounts dashboard, opened the article editor and filled in the headline, byline and summary. It also had to transfer local assets, check the pasted body, set a cover and find the saved draft again.
+This is where **Computer Use on Windows** came in. Through Codex tools, the model inspected browser tabs, found the signed-in WeChat Official Accounts dashboard, opened the article editor and filled in the headline, byline and summary. It also had to transfer local assets, check the pasted body, set a cover and find the saved draft again.
 
 The first attempt stalled during image upload. At 11:36 the chat reported that the tool could not verify the current browser URL. We later found an autosaved copy in the draft list. A check for the headline alone could have mistaken that incomplete copy for the finished draft.
 
-We asked DeepSeek to continue. The version saved manually at 11:42 had a body, images and a cover. By 11:45 we had a temporary preview. We used the update time to distinguish the two copies and opened the preview to check the first screen and charts. We left the older copy alone.
+We asked the model to continue. The version saved manually at 11:42 had a body, images and a cover. By 11:45 we had a temporary preview. We used the update time to distinguish the two copies and opened the preview to check the first screen and charts. We left the older copy alone.
 
 ## Two rounds of picture edits
 
-The first two stock photos felt too generic for a story about fleet economics. DeepSeek replaced them with a graphic cover and an infographic. The layout was cleaner, but the rental business had disappeared from view.
+The first two stock photos felt too generic for a story about fleet economics. The model replaced them with a graphic cover and an infographic. The layout was cleaner, but the rental business had disappeared from view.
 
-Our second request was more specific. If the article discussed Hertz, why not show a rental location and its fleet? The editor chose a Hertz photo. DeepSeek used it for the lead image and the cover, then added street and charging-station photos to the body. The review notes for the 12:14 draft list three photographs and seven graphics. The eight morning images belonged to an earlier version.
+Our second request was more specific. If the article discussed Hertz, why not show a rental location and its fleet? The editor chose a Hertz photo. The model used it for the lead image and the cover, then added street and charging-station photos to the body. The review notes for the 12:14 draft list three photographs and seven graphics. The eight morning images belonged to an earlier version.
 
 This was the practical benefit of CodexMM for our editor. Feedback in the chat led to local asset work, browser edits and a fresh mobile preview. The editor still had to judge the fit and rights of the images and approve publication.
 
 ## Checking the result after the click
 
-At 12:20 the editor authorized publication. DeepSeek submitted the article through the dashboard. WeChat requested verification. At 12:25 the chat asked for a human QR scan. Once the editor scanned it, the tool checked the title and time in the publication history.
+At 12:20 the editor authorized publication. The model submitted the article through the dashboard. WeChat requested verification. At 12:25 the chat asked for a human QR scan. Once the editor scanned it, the tool checked the title and time in the publication history.
 
 | Check | What the record showed |
 | --- | --- |
@@ -51,22 +63,16 @@ At 12:20 the editor authorized publication. DeepSeek submitted the article throu
 | 12:31:08 | The same headline showed Published with a permanent link |
 | 12:31:49–12:32:08 | The tool opened the public page and the chat returned the link |
 
-This run demonstrated **browser interaction on Windows** with a signed-in account, editorial approval and human verification. We did not test arbitrary native Windows apps or unattended broadcasting. Weixin Bridge can deliver messages to registered chats. This publication used the WeChat web editor.
+We counted **271 Computer Use interface calls** from the publishing request to the final response, including inspections, waits, preview checks and retries. This run demonstrated browser interaction on Windows with a signed-in account, editorial approval and human verification.
 
-## Why the low input price mattered
+## Try it with a draft first
 
-We counted **271 calls to the Computer Use interface** between the publishing request and the final response. These included inspections, waits, preview checks and retries. A call count measures neither clicks nor billed tokens. Repeated context made up much of the input, and a large share hit the cache.
+[Configure a model with tool support](../README.md#set-up-a-provider) and check that the necessary tools are available. Here are three example requests adapted from our workflow.
 
-The [DeepSeek price sheet](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) listed peak Flash rates of CNY 0.04 per million cached input tokens, 2 per million uncached input tokens and 8 per million output tokens. Off-peak rates were half as much. A cached input token cost one fiftieth as much as an uncached one.
+> Every morning at 09:30, collect important industry news, include publication dates and sources, save the highlights in today's research.md and notify me in this chat.
 
-| Stage | Cached input | Uncached input | Output | Estimated CNY |
-| --- | ---: | ---: | ---: | ---: |
-| Scheduled research and writing | 22,773,248 | 289,381 | 128,702 | 2.52 |
-| WeChat before noon | 76,442,368 | 498,646 | 159,076 | 5.33 |
-| WeChat after noon | 81,414,272 | 407,430 | 74,540 | 2.33 |
+> At 09:50 each day, read today's research.md and create a mobile-friendly HTML article with charts. If the file is missing, stop and tell me.
 
-To check the first row, calculate 22.773248 × 0.04 + 0.289381 × 2 + 0.128702 × 8 ≈ 2.52. [Download the anonymized usage and rates](wechat-usage.csv).
+> Use Computer Use to open my signed-in WeChat dashboard. Save today's article as a draft and send me a preview. Wait for approval before publishing.
 
-We subtracted the cumulative counters at the start of each task window from those at the end, excluding an earlier spreadsheet export and unrelated chat. We used local usage timestamps to split the rates at noon Beijing time, including requests spanning that boundary. Raw records contain account and business information and remain private. **CNY 10.18 is an estimate for this run.** We did not reconcile it against a provider invoice. It excludes staff time, other services and asset costs. Revisions, page size and cache hits can change the result.
-
-For a first trial with [CodexMM](https://github.com/joinwell52-AI/CodexMM), stop at a draft. Can it find today's research, distinguish two drafts with the same title and return an updated preview after a cover change? Each check gives the editor something concrete to inspect.
+Check the original chat for both scheduled results. Open the files and charts on disk. After a cover change, look for the new image in the mobile preview. These are the parts of the workflow we wanted to keep when we brought other models into Codex.
