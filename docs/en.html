@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CodexMM in practice: Which Codex capabilities can third-party models use?</title><link rel="stylesheet" href="report.css">
+<header><a href="https://github.com/joinwell52-AI/CodexMM"><img src="assets/codexmm-desktop-icon.png" width="36" alt=""> CodexMM</a><a href="index.html">简体中文</a></header>
+<main><small>WINDOWS　 /　 2026.12.17　 /　 FIELD NOTES</small><h1>CodexMM in practice: Which Codex capabilities can third-party models use?</h1>
+<p><strong>CodexMM connects your choice of model to the Codex agent framework, also called the harness.</strong> The model interprets the request and plans the work. Codex manages conversations and tasks, runs permitted tools and returns the results to the model.</p>
+<p>You can queue follow-ups in the native panel, schedule recurring work, process files with local commands, connect services through MCP and operate a browser through Computer Use. Availability depends on the model, integration mode, enabled tools and permissions. For example, LM Studio's Chat only mode omits tools.</p>
+<p>Could a model use these capabilities together to work as a digital employee, gathering materials, operating software and checking results while leaving decisions to people? We tried one operations job and one editorial job.</p>
+<p>We used <strong>DeepSeek V4.1 Flash</strong>, one of the most affordable Chinese models available to us.</p>
+<figure><a href="assets/report-en-US.png" target="_blank" rel="noopener"><img src="assets/report-en-US.png" alt="Launcher · Five provider options in v0.3.10 with a clean profile."></a><figcaption><b>01</b>Launcher · Five provider options in v0.3.10 with a clean profile.</figcaption></figure>
+
+<h2>Why bring a model into Codex?</h2>
+<p>An operations team might need a spreadsheet today and a briefing every morning next week. To deliver either, a model needs access to the right materials, a way to operate the computer and a place to receive follow-up instructions.</p>
+<p><strong>CodexMM lets you choose the model and keep the Codex working environment.</strong> The launcher opens the installed Codex desktop app with a separate profile and adds configured models to the native picker. A <a href="https://github.com/joinwell52-AI/CodexMM/blob/main/desktop-live.mjs">local gateway</a> carries requests and tool calls between the model and Codex. The model decides what to do next. Codex runs available tools under the chat’s permissions and returns file contents, command output or the state of a page.</p>
+<p>Consider a spreadsheet export. The website may still be generating the file after the click. Can the model check the download directory, inspect the workbook, count the rows and deliver a copy? Those steps together make the job useful.</p>
+<h2>What can you delegate?</h2>
+<h3>Assign work, queue a follow-up and switch models</h3>
+<p>If you remember to ask for a separate copy while the current turn is running, add that instruction to the native <strong>Queue</strong> for the next turn.</p>
+<figure><a href="assets/report-picker.png" target="_blank" rel="noopener"><img src="assets/report-picker.png" alt="Native picker · An early Picker Lab test showing DeepSeek and Doubao. Your configured list will differ."></a><figcaption><b>02</b>Native picker · An early Picker Lab test showing DeepSeek and Doubao. Your configured list will differ.</figcaption></figure>
+
+<p>You can also switch models in the same chat. CodexMM supports handoff across DeepSeek, Doubao, Cursor and Antigravity. It keeps selected goals, constraints, progress and recent messages separately for each thread. Notes can omit details. For important figures and final drafts, ask the next model to read the file directly.</p>
+<h3>Operate a browser on Windows and verify the local files</h3>
+<p><strong>Computer Use</strong> lets a model inspect browser pages, identify forms, click buttons, fill fields and check the resulting screen through Codex tools. This is useful when a business website has no convenient integration.</p>
+<p>Local commands and file tools can inspect downloaded spreadsheets, organize source material, generate charts and check image paths in HTML. Both jobs below involved browser interactions on Windows and local commands.</p>
+<h3>Schedule recurring work and follow up from WeChat</h3>
+<p>Use <strong>Codex scheduled tasks</strong> to specify what to do, when to start and where to deliver the result. The output can return to the originating chat. Keep the computer awake and CodexMM running for local jobs, with network access for online research.</p>
+<p>For external services, configure <strong>MCP tools</strong> in the separate CodexMM profile. With Weixin Bridge authorized and the target chat registered, a colleague away from the desk can send instructions from WeChat to that chat’s queue and receive results in WeChat. Teams can also write recurring checks as a <strong>Skill</strong> for future tasks.</p>
+<p>We used one model for both jobs below. These runs covered operations reporting and editorial work. They did not test model switching, Weixin Bridge delivery or custom skills.</p>
+<h2>Field test 1 · Delivering a fleet register</h2>
+<p><strong>Sign in → export vehicle records → inspect the workbook → deliver a copy.</strong></p>
+<p>At 10:49 the model located the sign-in page and inspected the form. The flow required an organization selection and verification. At 10:53 the model checked that the business system had opened and proceeded to the vehicle register. At 10:54:46 an Excel file appeared in Downloads.</p>
+<p>The first Python command to read the workbook failed. The model switched to local commands that inspected the worksheet data inside the Excel file. The chat reported 995 rows including one header, leaving <strong>994 vehicle records</strong>.</p>
+<p>At 10:55 the model copied the file into the delivery directory, checked the two hashes and returned a link in the chat. We later compared the two files byte for byte. They matched. This confirmed the integrity of the delivered copy. Assessing the underlying fleet data still falls to the operations team.</p>
+<figure><a href="assets/report-check.png" target="_blank" rel="noopener"><img src="assets/report-check.png" alt="Follow-up check · Screenshot of a verification report generated from both Excel files. Vehicle details are omitted."></a><figcaption><b>03</b>Follow-up check · Screenshot of a verification report generated from both Excel files. Vehicle details are omitted.</figcaption></figure>
+
+<h2>Field test 2 · Producing an industry article</h2>
+<p><strong>Gather news → write and illustrate → lay out the draft → review → authorize publication → verify the result.</strong></p>
+<p>We scheduled the recurring research and writing. Once the draft was ready, an editor decided whether it should proceed to publication.</p>
+<h3>1 / Schedule both jobs in one message</h3>
+<figure><a href="assets/report-schedule.png" target="_blank" rel="noopener"><img src="assets/report-schedule.png" alt="Assignment · One instruction created two daily tasks at 09:30 and 09:50."></a><figcaption><b>04</b>Assignment · One instruction created two daily tasks at 09:30 and 09:50.</figcaption></figure>
+
+<h3>2 / Collect news and record the sources</h3>
+<p>The first task returned research.md at 09:46.</p>
+<figure><a href="assets/report-research.png" target="_blank" rel="noopener"><img src="assets/report-research.png" alt="Research · The first job returned the briefing to the original chat in 12 minutes 22 seconds."></a><figcaption><b>05</b>Research · The first job returned the briefing to the original chat in 12 minutes 22 seconds.</figcaption></figure>
+
+<h3>3 / Turn the briefing into an illustrated article</h3>
+<p>At 09:55 the second job opened that file. The deliverables below include the original research, HTML and editable draft.</p>
+<figure><a href="assets/report-writing.png" target="_blank" rel="noopener"><img src="assets/report-writing.png" alt="Writing · The second job returned the HTML article, editable draft and research in 5 minutes 14 seconds."></a><figcaption><b>06</b>Writing · The second job returned the HTML article, editable draft and research in 5 minutes 14 seconds.</figcaption></figure>
+
+<p>The tricky part was identifying the right draft. The first image upload stalled, but the platform had already saved a copy with the same headline. We asked the model to continue, distinguish the copies by update time and open the preview with the body and cover. The editor could give feedback in chat and see which version had changed on the phone.</p>
+<h3>4 / Move from local files to a WeChat draft</h3>
+<p>At 11:31 the editor handed the files to a second chat. Computer Use opened the signed-in dashboard, entered the headline and summary, pasted the body, uploaded images and checked the preview.</p>
+<figure><a href="assets/report-review.png" target="_blank" rel="noopener"><img src="assets/report-review.png" alt="Review · The revised draft was saved at 12:14. The editor then authorized publication."></a><figcaption><b>07</b>Review · The revised draft was saved at 12:14. The editor then authorized publication.</figcaption></figure>
+
+<h3>5 / Verify publication after human approval</h3>
+<p>After the editor scanned the QR code, the dashboard still showed Under review at 12:30. At 12:31 it showed Published. The model opened the permanent link and returned it to the editor.</p>
+
+<h2>What did the two runs establish?</h2>
+<p><strong>A third-party model working through Codex completed both workflows with people responsible for authorization and acceptance.</strong> The operations team received a verified spreadsheet copy. The editor received a working public link. Each job encountered a failed step and continued after checking what had actually happened.</p>
+<p>For a first trial, choose a recurring job with an outcome you can inspect. Agree on <strong>where to get the material, what to deliver and when to wait for a person</strong>. Open the result after the first run. Once the steps are reliable, schedule the repeatable parts.</p>
+<p><a href="https://github.com/joinwell52-AI/CodexMM/blob/main/README.md#install-and-launch">Install CodexMM</a> · <a href="https://github.com/joinwell52-AI/CodexMM/blob/main/README.md#set-up-a-provider">Set up a provider</a> · <a href="https://github.com/joinwell52-AI/weixin-bridge">Weixin Bridge</a></p>
+</main></html>

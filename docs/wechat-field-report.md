@@ -10,6 +10,10 @@ Could a model use these capabilities together to work as a digital employee, gat
 
 We used **DeepSeek V4.1 Flash**, one of the most affordable Chinese models available to us.
 
+![Launcher · Five provider options in v0.3.10 with a clean profile.](assets/report-en-US.png)
+
+*Launcher · Five provider options in v0.3.10 with a clean profile.*
+
 ## Why bring a model into Codex?
 
 An operations team might need a spreadsheet today and a briefing every morning next week. To deliver either, a model needs access to the right materials, a way to operate the computer and a place to receive follow-up instructions.
@@ -23,6 +27,10 @@ Consider a spreadsheet export. The website may still be generating the file afte
 ### Assign work, queue a follow-up and switch models
 
 If you remember to ask for a separate copy while the current turn is running, add that instruction to the native **Queue** for the next turn.
+
+![Native picker · An early Picker Lab test showing DeepSeek and Doubao. Your configured list will differ.](assets/report-picker.png)
+
+*Native picker · An early Picker Lab test showing DeepSeek and Doubao. Your configured list will differ.*
 
 You can also switch models in the same chat. CodexMM supports handoff across DeepSeek, Doubao, Cursor and Antigravity. It keeps selected goals, constraints, progress and recent messages separately for each thread. Notes can omit details. For important figures and final drafts, ask the next model to read the file directly.
 
@@ -50,11 +58,19 @@ The first Python command to read the workbook failed. The model switched to loca
 
 At 10:55 the model copied the file into the delivery directory, checked the two hashes and returned a link in the chat. We later compared the two files byte for byte. They matched. This confirmed the integrity of the delivered copy. Assessing the underlying fleet data still falls to the operations team.
 
+![Follow-up check · Screenshot of a verification report generated from both Excel files. Vehicle details are omitted.](assets/report-check.png)
+
+*Follow-up check · Screenshot of a verification report generated from both Excel files. Vehicle details are omitted.*
+
 ## Field test 2 · Producing an industry article
 
 **Gather news → write and illustrate → lay out the draft → review → authorize publication → verify the result.**
 
 We scheduled the recurring research and writing. Once the draft was ready, an editor decided whether it should proceed to publication.
+
+![Assignment · One instruction created two daily tasks at 09:30 and 09:50.](assets/report-schedule.png)
+
+*Assignment · One instruction created two daily tasks at 09:30 and 09:50.*
 
 | Beijing time | Work | Evidence |
 | --- | --- | --- |
@@ -64,9 +80,22 @@ We scheduled the recurring research and writing. Once the draft was ready, an ed
 | 11:46–12:14 | The editor requested two rounds of image changes | The updated preview used the rental location photo the editor selected |
 | 12:20–12:32 | The editor approved publication and scanned a QR code. The model checked again | Under review changed to Published and the permanent link opened |
 
+![Research · The first job returned the briefing to the original chat in 12 minutes 22 seconds.](assets/report-research.png)
+
+*Research · The first job returned the briefing to the original chat in 12 minutes 22 seconds.*
+
+![Writing · The second job returned the HTML article, editable draft and research in 5 minutes 14 seconds.](assets/report-writing.png)
+
+*Writing · The second job returned the HTML article, editable draft and research in 5 minutes 14 seconds.*
+
 The tricky part was identifying the right draft. The first image upload stalled, but the platform had already saved a copy with the same headline. We asked the model to continue, distinguish the copies by update time and open the preview with the body and cover. The editor could give feedback in chat and see which version had changed on the phone.
 
-[Read the published car rental article on WeChat (Chinese)](https://mp.weixin.qq.com/s/zkvEDyyi6jEJltmb2J_u4Q)
+![Review · The revised draft was saved at 12:14. The editor then authorized publication.](assets/report-review.png)
+
+*Review · The revised draft was saved at 12:14. The editor then authorized publication.*
+
+
+
 
 ## What did the two runs establish?
 
