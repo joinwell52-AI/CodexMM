@@ -38,9 +38,9 @@ Select Set up beside DeepSeek. Paste the key into API Key and choose Save. The l
 
 Return to the welcome screen and click Open Codex. Start a chat, click the model name beside the input box and choose a DeepSeek model. We selected V4.1 Flash. If an older window is still running after you add a provider, save your work, exit CodexMM completely and reopen it to refresh the list.
 
-![Native model picker · This early Picker Lab screenshot shows the location of the menu. Available models depend on configuration and account access.](assets/report-picker.png)
+![Native model picker · The model menu is open in Codex. Available models depend on your configuration and account access.](assets/report-native-model-menu.png)
 
-*Native model picker · This early Picker Lab screenshot shows the location of the menu. Available models depend on configuration and account access.*
+*Native model picker · The model menu is open in Codex. Available models depend on your configuration and account access.*
 
 ### 4. Try a read-only task
 
@@ -102,7 +102,7 @@ Both cases used tools supplied with Codex. We kept the same model throughout and
 
 **Sign in → export vehicle records → inspect the workbook → deliver a copy.**
 
-At 10:49 the model located the sign-in page and inspected the form. The flow required an organization selection and verification. At 10:53 the model checked that the business system had opened and proceeded to the vehicle register. At 10:54:46 an Excel file appeared in Downloads.
+At 10:49, the AI found the sign-in page and inspected the form using Codex’s browser tools. The operator authorized sign-in and specified the organization. The AI then used the browser tools to select the organization, complete the verification field, and submit the form. At 10:53 it confirmed that the business system had opened and proceeded to export the vehicle register. At 10:54:46 the Excel file appeared in Downloads.
 
 The first Python command to read the workbook failed. The model switched to local commands that inspected the worksheet data inside the Excel file. The chat reported 995 rows including one header, leaving **994 vehicle records**.
 
