@@ -102,6 +102,10 @@ The tricky part was identifying the right draft. The first image upload stalled,
 
 *Review · The revised draft was saved at 12:14. The editor then authorized publication.*
 
+![Chat confirming publication after the editor scanned the QR code](assets/report-published-redacted.png)
+
+*Published · Submitted at 12:29 and confirmed in the chat at 12:32. Account name and article URL redacted.*
+
 
 
 
