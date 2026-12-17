@@ -2,6 +2,12 @@
 
 [中文实测](wechat-field-report.zh-CN.md) · [CodexMM guide](../README.md) · Windows, December 17, 2026
 
+OpenAI is a leader in AI agents. We built CodexMM around a practical question for teams in China. Can we use a locally accessible model provider while keeping Codex scheduled tasks and computer control?
+
+With Codex desktop installed, CodexMM can route model requests directly to a provider reachable from your network. Codex can schedule a morning briefing, and the model can use Computer Use to operate a browser, sign in to a business system, export a report and verify the file with local commands.
+
+When the model service, tools and websites are directly reachable, there is no need to enable a proxy for model calls. CodexMM does not provide a network proxy. Desktop configuration services and third-party sign-ins have their own connectivity requirements.
+
 **CodexMM connects your choice of model to the Codex agent framework, also called the harness.** The model interprets the request and plans the work. Codex manages conversations and tasks, runs permitted tools and returns the results to the model.
 
 You can queue follow-ups in the native panel, schedule recurring work, process files with local commands, connect services through MCP and operate a browser through Computer Use. Availability depends on the model, integration mode, enabled tools and permissions. For example, LM Studio's Chat only mode omits tools.
