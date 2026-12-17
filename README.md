@@ -17,17 +17,6 @@ The launcher opens the official Codex desktop app with a separate local profile.
 - **Continue in the same chat.** Switch models without starting over. Send a follow-up through the native Queue or use Weixin Bridge to deliver it to the registered chat.
 - **Work with local files and services.** A tool-capable model can run commands, process downloaded spreadsheets and call MCP tools configured in the CodexMM profile. LM Studio's Chat only mode omits tools.
 
-### Scheduled tasks in practice
-
-On December 17, 2026, we ran two daily tasks with DeepSeek in one CodexMM chat on Windows. Codex triggered both automatically and posted both results back to that chat.
-
-| Task | Scheduled | Actual run (China Standard Time) | Output |
-| --- | --- | --- | --- |
-| Car rental industry news briefing | 09:30 | 09:34–09:46 | `research.md` with eight news highlights |
-| Illustrated article based on the briefing | 09:50 | 09:55–10:01 | `article.md` and `article.html` with two photos and six SVG charts |
-
-To try this, ask Codex to schedule both tasks in the same chat and have the second read the day's `research.md`. Keep the computer awake, the CodexMM window running and the network connected. Both tasks started several minutes late in this run. Leave time for the first task to finish.
-
 ## What's new in v0.3.10 · December 17, 2026
 
 - **Windows now offers Enable configuration cache, checked by default.** On first use, connect to the OpenAI configuration service. Once the interface appears in Chinese, choose File → Exit. The desktop can reuse the cached settings on later starts. We verified Chinese after a Windows reboot with the proxy off on one PC. Expired settings or a desktop update may require reconnecting.
