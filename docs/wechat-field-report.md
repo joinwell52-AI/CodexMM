@@ -10,7 +10,7 @@ When the model service, tools and websites are directly reachable, there is no n
 
 **CodexMM connects your choice of model to the Codex agent framework, also called the harness.** The model interprets the request and plans the work. Codex manages conversations and tasks, runs permitted tools and returns the results to the model.
 
-You can queue follow-ups in the native panel, schedule recurring work, process files with local commands, connect services through MCP and operate a browser through Computer Use. Availability depends on the model, integration mode, enabled tools and permissions. For example, LM Studio's Chat only mode omits tools.
+You can queue follow-ups in the native panel, schedule recurring work, process files with local commands, and operate a browser through Computer Use. Availability depends on the model, integration mode, enabled tools and permissions. For example, LM Studio's Chat only mode omits tools.
 
 Could a model use these capabilities together to work as a digital employee, gathering materials, operating software and checking results while leaving decisions to people? We tried one operations job and one editorial job.
 
@@ -42,7 +42,7 @@ You can also switch models in the same chat. CodexMM supports handoff across Dee
 
 ### Operate a browser on Windows and verify the local files
 
-**Computer Use** lets a model inspect browser pages, identify forms, click buttons, fill fields and check the resulting screen through Codex tools. This is useful when a business website has no convenient integration.
+**[Computer Use](https://developers.openai.com/codex/app/computer-use/) is built into the Codex desktop app.** On Windows we used it to inspect browser tabs, identify forms, enter text, click buttons and check the resulting pages. No separate third-party MCP server was needed for these actions.
 
 Local commands and file tools can inspect downloaded spreadsheets, organize source material, generate charts and check image paths in HTML. Both jobs below involved browser interactions on Windows and local commands.
 
@@ -50,13 +50,17 @@ Local commands and file tools can inspect downloaded spreadsheets, organize sour
 
 Use **Codex scheduled tasks** to specify what to do, when to start and where to deliver the result. The output can return to the originating chat. Keep the computer awake and CodexMM running for local jobs, with network access for online research.
 
-### Connect tools with MCP and reuse procedures with Skills
+### Optional extensions with MCP and Skills
 
 For external services, configure **MCP tools** in the separate CodexMM profile. Teams can also write recurring checks as a **Skill** for future tasks.
 
-We used one model for both jobs below. These runs covered operations reporting and editorial work. They did not test model switching or custom skills.
+Both cases used tools supplied with Codex. We kept the same model throughout and did not install dedicated MCP servers for the fleet system or WeChat publishing.
 
 ## Field test 1 · Delivering a fleet register
+
+**Model tested**　DeepSeek V4.1 Flash
+
+**Built-in Codex tools**　Computer Use handled the browser sign-in flow and export. Local commands and file tools inspected the workbook, counted rows, copied the file and compared checksums.
 
 **Sign in → export vehicle records → inspect the workbook → deliver a copy.**
 
@@ -71,6 +75,10 @@ At 10:55 the model copied the file into the delivery directory, checked the two 
 *Follow-up check · Screenshot of a verification report generated from both Excel files. Vehicle details are omitted.*
 
 ## Field test 2 · Producing an industry article
+
+**Model tested**　DeepSeek V4.1 Flash
+
+**Built-in Codex tools**　Scheduled tasks triggered research and writing. Shell commands, file editing and image inspection supported research, drafting and illustration checks. Computer Use operated the browser to save the draft, replace images and verify publication.
 
 **Gather news → write and illustrate → lay out the draft → review → authorize publication → verify the result.**
 

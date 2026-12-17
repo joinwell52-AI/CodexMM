@@ -7,7 +7,7 @@
 <p>With Codex desktop installed, CodexMM can route model requests directly to a provider reachable from your network. Codex can schedule a morning briefing, and the model can use Computer Use to operate a browser, sign in to a business system, export a report and verify the file with local commands.</p>
 <p>When the model service, tools and websites are directly reachable, there is no need to enable a proxy for model calls. CodexMM does not provide a network proxy. Desktop configuration services and third-party sign-ins have their own connectivity requirements.</p>
 <p><strong>CodexMM connects your choice of model to the Codex agent framework, also called the harness.</strong> The model interprets the request and plans the work. Codex manages conversations and tasks, runs permitted tools and returns the results to the model.</p>
-<p>You can queue follow-ups in the native panel, schedule recurring work, process files with local commands, connect services through MCP and operate a browser through Computer Use. Availability depends on the model, integration mode, enabled tools and permissions. For example, LM Studio's Chat only mode omits tools.</p>
+<p>You can queue follow-ups in the native panel, schedule recurring work, process files with local commands, and operate a browser through Computer Use. Availability depends on the model, integration mode, enabled tools and permissions. For example, LM Studio's Chat only mode omits tools.</p>
 <p>Could a model use these capabilities together to work as a digital employee, gathering materials, operating software and checking results while leaving decisions to people? We tried one operations job and one editorial job.</p>
 <p>We used <strong>DeepSeek V4.1 Flash</strong>, one of the most affordable Chinese models available to us.</p>
 <figure id="setup"><a href="assets/report-en-US.png" target="_blank" rel="noopener"><img src="assets/report-en-US.png" alt="Launcher · Five provider options in v0.3.10 with a clean profile."></a><figcaption><b>01</b>Launcher · Five provider options in v0.3.10 with a clean profile.</figcaption></figure>
@@ -23,14 +23,16 @@
 
 <p>You can also switch models in the same chat. CodexMM supports handoff across DeepSeek, Doubao, Cursor and Antigravity. It keeps selected goals, constraints, progress and recent messages separately for each thread. Notes can omit details. For important figures and final drafts, ask the next model to read the file directly.</p>
 <h3>Operate a browser on Windows and verify the local files</h3>
-<p><strong>Computer Use</strong> lets a model inspect browser pages, identify forms, click buttons, fill fields and check the resulting screen through Codex tools. This is useful when a business website has no convenient integration.</p>
+<p><strong><a href="https://developers.openai.com/codex/app/computer-use/">Computer Use</a> is built into the Codex desktop app.</strong> On Windows we used it to inspect browser tabs, identify forms, enter text, click buttons and check the resulting pages. No separate third-party MCP server was needed for these actions.</p>
 <p>Local commands and file tools can inspect downloaded spreadsheets, organize source material, generate charts and check image paths in HTML. Both jobs below involved browser interactions on Windows and local commands.</p>
 <h3>Schedule recurring work in Codex</h3>
 <p>Use <strong>Codex scheduled tasks</strong> to specify what to do, when to start and where to deliver the result. The output can return to the originating chat. Keep the computer awake and CodexMM running for local jobs, with network access for online research.</p>
-<h3>Connect tools with MCP and reuse procedures with Skills</h3>
+<h3>Optional extensions with MCP and Skills</h3>
 <p>For external services, configure <strong>MCP tools</strong> in the separate CodexMM profile. Teams can also write recurring checks as a <strong>Skill</strong> for future tasks.</p>
-<p>We used one model for both jobs below. These runs covered operations reporting and editorial work. They did not test model switching or custom skills.</p>
+<p>Both cases used tools supplied with Codex. We kept the same model throughout and did not install dedicated MCP servers for the fleet system or WeChat publishing.</p>
 <h2 id="fleet">Field test 1 · Delivering a fleet register</h2>
+<p><strong>Model tested</strong>　DeepSeek V4.1 Flash</p>
+<p><strong>Built-in Codex tools</strong>　Computer Use handled the browser sign-in flow and export. Local commands and file tools inspected the workbook, counted rows, copied the file and compared checksums.</p>
 <p><strong>Sign in → export vehicle records → inspect the workbook → deliver a copy.</strong></p>
 <p>At 10:49 the model located the sign-in page and inspected the form. The flow required an organization selection and verification. At 10:53 the model checked that the business system had opened and proceeded to the vehicle register. At 10:54:46 an Excel file appeared in Downloads.</p>
 <p>The first Python command to read the workbook failed. The model switched to local commands that inspected the worksheet data inside the Excel file. The chat reported 995 rows including one header, leaving <strong>994 vehicle records</strong>.</p>
@@ -38,6 +40,8 @@
 <figure><a href="assets/report-check.png" target="_blank" rel="noopener"><img src="assets/report-check.png" alt="Follow-up check · Screenshot of a verification report generated from both Excel files. Vehicle details are omitted."></a><figcaption><b>03</b>Follow-up check · Screenshot of a verification report generated from both Excel files. Vehicle details are omitted.</figcaption></figure>
 
 <h2 id="workflow">Field test 2 · Producing an industry article</h2>
+<p><strong>Model tested</strong>　DeepSeek V4.1 Flash</p>
+<p><strong>Built-in Codex tools</strong>　Scheduled tasks triggered research and writing. Shell commands, file editing and image inspection supported research, drafting and illustration checks. Computer Use operated the browser to save the draft, replace images and verify publication.</p>
 <p><strong>Gather news → write and illustrate → lay out the draft → review → authorize publication → verify the result.</strong></p>
 <p>We scheduled the recurring research and writing. Once the draft was ready, an editor decided whether it should proceed to publication.</p>
 <h3>1 / Schedule both jobs in one message</h3>
