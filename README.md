@@ -4,9 +4,11 @@
 
 # CodexMM Launcher v0.3.10
 
-**[What work can you delegate to a digital employee built with CodexMM?](docs/wechat-field-report.md)** · Explore Queue, model handoff, MCP tools, scheduled tasks and Computer Use through a capability guide and two field tests. [中文实测](docs/wechat-field-report.zh-CN.md)
+**CodexMM brings third-party and local models into Codex so they can use its agent framework.** Choose a model in the native chat panel and use Codex to queue work, schedule tasks and run the tools available to that model.
 
-CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, Antigravity, and local LM Studio models into its native model picker. The Windows shortcut is named **CodexMM**.
+The launcher opens the official Codex desktop app with a separate local profile. It supports DeepSeek, Doubao, Cursor Composer, Antigravity and local models via LM Studio. The Windows shortcut is named **CodexMM**.
+
+[How third-party models use the Codex agent framework · Guide and two field tests](docs/wechat-field-report.md) · [中文实测](docs/wechat-field-report.zh-CN.md)
 
 ## Why CodexMM
 

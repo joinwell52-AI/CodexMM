@@ -1,10 +1,12 @@
-# What work can you delegate to a digital employee built with CodexMM?
+# CodexMM in practice: Which Codex capabilities can third-party models use?
 
 [中文实测](wechat-field-report.zh-CN.md) · [CodexMM guide](../README.md) · Windows, December 17, 2026
 
-Ask a model to write an article and an editor still has to find pictures, lay out the page and check the preview. Ask it to analyze a fleet and someone in operations may first have to sign in, export a spreadsheet and upload it to the chat.
+**CodexMM connects your choice of model to the Codex agent framework, also called the harness.** The model interprets the request and plans the work. Codex manages conversations and tasks, runs permitted tools and returns the results to the model.
 
-We wanted to move the handoff earlier. **Could we assign a routine job, let the model gather the materials, operate the software and check the result, then come back to us for decisions?** That is what we mean by a digital employee.
+You can queue follow-ups in the native panel, schedule recurring work, process files with local commands, connect services through MCP and operate a browser through Computer Use. Availability depends on the model, integration mode, enabled tools and permissions. For example, LM Studio's Chat only mode omits tools.
+
+Could a model use these capabilities together to work as a digital employee, gathering materials, operating software and checking results while leaving decisions to people? We tried one operations job and one editorial job.
 
 We used **DeepSeek V4.1 Flash**, one of the most affordable Chinese models available to us.
 
