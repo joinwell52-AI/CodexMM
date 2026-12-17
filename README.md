@@ -8,14 +8,14 @@
 
 The launcher opens the official Codex desktop app with a separate local profile. It supports DeepSeek, Doubao, Cursor Composer, Antigravity and local models via LM Studio. The Windows shortcut is named **CodexMM**.
 
-**[Read the illustrated CodexMM field report](https://joinwell52-ai.github.io/CodexMM/en.html)** · See the launcher, the native model picker and two real workflows on Windows. [中文图文实测](https://joinwell52-ai.github.io/CodexMM/)
-
 ## Why CodexMM
 
 **Use third-party models in the Codex agent environment.** The model plans the work. Codex manages the chat, queues follow-ups, schedules tasks and runs tools under the chat's permissions and approval settings.
 
 - **Continue in the same chat.** Switch models without starting over. Send a follow-up through the native Queue or use Weixin Bridge to deliver it to the registered chat.
 - **Work with local files and services.** A tool-capable model can run commands, process downloaded spreadsheets and call MCP tools configured in the CodexMM profile. LM Studio's Chat only mode omits tools.
+
+**[Read the illustrated CodexMM field report](https://joinwell52-ai.github.io/CodexMM/en.html)** · See the launcher, the native model picker and two real workflows on Windows. [中文图文实测](https://joinwell52-ai.github.io/CodexMM/)
 
 ## What's new in v0.3.10 · December 17, 2026
 
