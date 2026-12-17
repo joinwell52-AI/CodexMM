@@ -40,13 +40,15 @@ You can also switch models in the same chat. CodexMM supports handoff across Dee
 
 Local commands and file tools can inspect downloaded spreadsheets, organize source material, generate charts and check image paths in HTML. Both jobs below involved browser interactions on Windows and local commands.
 
-### Schedule recurring work and follow up from WeChat
+### Schedule recurring work in Codex
 
 Use **Codex scheduled tasks** to specify what to do, when to start and where to deliver the result. The output can return to the originating chat. Keep the computer awake and CodexMM running for local jobs, with network access for online research.
 
-For external services, configure **MCP tools** in the separate CodexMM profile. With Weixin Bridge authorized and the target chat registered, a colleague away from the desk can send instructions from WeChat to that chat’s queue and receive results in WeChat. Teams can also write recurring checks as a **Skill** for future tasks.
+### Connect tools with MCP and reuse procedures with Skills
 
-We used one model for both jobs below. These runs covered operations reporting and editorial work. They did not test model switching, Weixin Bridge delivery or custom skills.
+For external services, configure **MCP tools** in the separate CodexMM profile. Teams can also write recurring checks as a **Skill** for future tasks.
+
+We used one model for both jobs below. These runs covered operations reporting and editorial work. They did not test model switching or custom skills.
 
 ## Field test 1 · Delivering a fleet register
 
@@ -103,4 +105,8 @@ The tricky part was identifying the right draft. The first image upload stalled,
 
 For a first trial, choose a recurring job with an outcome you can inspect. Agree on **where to get the material, what to deliver and when to wait for a person**. Open the result after the first run. Once the steps are reliable, schedule the repeatable parts.
 
-[Install CodexMM](../README.md#install-and-launch) · [Set up a provider](../README.md#set-up-a-provider) · [Weixin Bridge](https://github.com/joinwell52-AI/weixin-bridge)
+[Install CodexMM](../README.md#install-and-launch) · [Set up a provider](../README.md#set-up-a-provider)
+
+### Optional extension · Continue a Codex chat from WeChat
+
+CodexMM works on its own. To continue a task from your phone, install and configure [Weixin Bridge MCP](https://github.com/joinwell52-AI/weixin-bridge) separately in the CodexMM profile. Authorize WeChat and register the target chat to send follow-ups and receive replies there.

@@ -22,10 +22,11 @@
 <h3>在 Windows 上操作网页，再用本地工具检查结果</h3>
 <p><strong>Computer Use（电脑操作）</strong> 让模型能通过 Codex 工具查看浏览器页面、识别表单、点击按钮、填写内容，再查看页面的变化。碰到没有现成接口的业务网站，这些操作很有用。</p>
 <p>本地命令和文件工具负责另一半工作，例如核对下载的 Excel、整理原始资料、生成图表、检查 HTML 里的图片路径。下面两次实测都跨过了浏览器和本地文件这道界线。这次验证的范围是 Windows 上的浏览器操作和本地命令。</p>
-<h3>让例行任务到点启动，让人从微信接续工作</h3>
+<h3>用 Codex 原生定时任务安排例行工作</h3>
 <p>每天都要做的事，可以交给 <strong>Codex 原生定时任务</strong>。把任务要求、执行时间和交付位置写清楚，结果就能回到创建它的聊天。本地任务运行时，电脑要保持唤醒，CodexMM 需要运行，联网采集还需要网络可用。</p>
-<p>需要连接其他服务时，可以在 CodexMM 的独立配置里启用 <strong>MCP 工具</strong>。以微信桥为例，完成授权、登记目标聊天后，人在外面也可以从微信发来要求，消息进入对应聊天排队，结果再传回微信。团队有固定的验收方法，还可以把步骤写成 <strong>Skill（技能）</strong>，供后续任务复用。</p>
-<p>这些能力可以按岗位选用。下面两项工作使用同一个模型，分别验证业务报表交付和内容编辑流程。模型切换、微信桥转发和自定义技能没有纳入这两项实测。</p>
+<h3>用 MCP 连接工具，用 Skills 复用操作步骤</h3>
+<p>需要连接其他服务时，可以在 CodexMM 的独立配置里启用 <strong>MCP 工具</strong>。团队有固定的验收方法，还可以把步骤写成 <strong>Skill（技能）</strong>，供后续任务复用。</p>
+<p>这些能力可以按岗位选用。下面两项工作使用同一个模型，分别验证业务报表交付和内容编辑流程。模型切换和自定义技能没有纳入这两项实测。</p>
 <h2 id="fleet">实测一 · 运营人员交办一份车辆档案</h2>
 <p><strong>工作要求：登录业务系统 → 导出车辆档案 → 检查表格 → 交回文件。</strong></p>
 <p>10:49，模型通过浏览器工具找到登录入口，检查表单。登录过程需要选择单位、完成验证。10:53，它再次查看页面，确认已经进入业务系统。随后，它在车辆档案页执行导出。10:54:46，电脑下载目录里出现了一个 Excel 文件。</p>
@@ -60,5 +61,7 @@
 <h2>这两次实测证明了什么？</h2>
 <p><strong>在有人负责授权和验收的条件下，把一段完整的日常工作交给接入 Codex 的第三方模型，确实可行。</strong> 运营拿到的是核对过的表格，编辑拿到的是能打开的正式文章。两项工作都经历了中断或失败，最后都能根据实际结果继续处理。</p>
 <p>要在自己的团队试，可以从一件每周都要重复、做完很容易检查的事开始。先约定三件事，<strong>去哪里取材料，交回什么结果，哪一步必须等人确认</strong>。第一次做完，先打开交付物检查。流程跑稳了，再把适合重复执行的部分设成定时任务。</p>
-<p><a href="https://github.com/joinwell52-AI/CodexMM/blob/main/docs/guide.zh-CN.md#安装和启动">安装 CodexMM</a> · <a href="https://github.com/joinwell52-AI/CodexMM/blob/main/docs/guide.zh-CN.md#五路模型配置">配置模型</a> · <a href="https://github.com/joinwell52-AI/weixin-bridge">了解微信桥</a></p>
+<p><a href="https://github.com/joinwell52-AI/CodexMM/blob/main/docs/guide.zh-CN.md#安装和启动">安装 CodexMM</a> · <a href="https://github.com/joinwell52-AI/CodexMM/blob/main/docs/guide.zh-CN.md#五路模型配置">配置模型</a></p>
+<h3>可选扩展 · 从微信接续 Codex 聊天</h3>
+<p>CodexMM 可以独立使用。如果你想在手机上继续交办任务，可以在 CodexMM 的独立配置里另行安装并配置<a href="https://github.com/joinwell52-AI/weixin-bridge">微信桥 MCP</a>。完成微信授权并登记目标聊天后，就能从微信追加要求、接收回复。</p>
 </main></html>
