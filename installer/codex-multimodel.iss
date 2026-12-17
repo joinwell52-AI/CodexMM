@@ -1,9 +1,9 @@
 [Setup]
 AppId={{E1F98B12-C042-4FC1-9D14-4F4E561610C4}
 AppName=CodexMM Launcher
-AppVerName={cm:ProductTitle} 0.3.9
-AppVersion=0.3.9
-VersionInfoVersion=0.3.9.0
+AppVerName={cm:ProductTitle} 0.3.10
+AppVersion=0.3.10
+VersionInfoVersion=0.3.10.0
 AppPublisher=joinwell52-AI
 AppPublisherURL=https://github.com/joinwell52-AI/CodexMM
 DefaultDirName={localappdata}\Programs\CodexMM Launcher

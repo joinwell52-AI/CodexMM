@@ -11,6 +11,15 @@ using System.Text.RegularExpressions;
 internal static class Launcher
 {
     private static bool loadChinese;
+    private static bool configCache;
+    private static bool restartForCache;
+    static string CacheFile(string app) { return Path.Combine(app,".picker-profile","config-cache.choice"); }
+    internal static string CacheChoice(string app) {
+        string file=CacheFile(app);
+        if(!File.Exists(file))return "";
+        string value=File.ReadAllText(file).Trim();
+        return value=="1" || value=="0" ? value : "";
+    }
 
     static bool LocalRuntimeActive(string app) {
         string runtime=Path.Combine(app,"runtime","node.exe");
@@ -23,7 +32,8 @@ internal static class Launcher
         }
         return false;
     }
-    private static readonly string VersionLabel = "v" + typeof(Launcher).Assembly.GetName().Version.ToString(3);
+    private static readonly Version BuildVersion = typeof(Launcher).Assembly.GetName().Version;
+    private static readonly string VersionLabel = "v" + BuildVersion.ToString(BuildVersion.Revision>0?4:3);
     private static bool Chinese { get { return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh"; } }
 
     [STAThread]
@@ -36,32 +46,30 @@ internal static class Launcher
         {
             Directory.CreateDirectory(logs);
             Application.EnableVisualStyles();
+            configCache=CacheChoice(app)!="0";
             if (Array.IndexOf(args, "--settings") >= 0) {
                 Configure(app, false);
                 return;
-            } else if (Array.IndexOf(args, "--welcome") >= 0 || !File.Exists(Path.Combine(app,".skip-welcome")) || LocalRuntimeActive(app)) {
+            } else if (Array.IndexOf(args, "--welcome") >= 0 || CacheChoice(app)=="" || !File.Exists(Path.Combine(app,".skip-welcome")) || LocalRuntimeActive(app)) {
                 if (!Welcome(app)) return;
             }
-            bool allowOffline=false;
             while (true)
             {
-            if(loadChinese)DesktopRestart.Stop(app);
+            if(loadChinese || restartForCache)DesktopRestart.Stop(app);
             int result;
             var start = new ProcessStartInfo(Path.Combine(app, "runtime", "node.exe"),
                 "\"" + Path.Combine(app, "codex-windows.mjs") + "\"");
             start.WorkingDirectory = app;
             start.UseShellExecute = false;
             start.CreateNoWindow = true;
-            start.EnvironmentVariables["CODEXMM_GUI"]="1";
             start.EnvironmentVariables["CODEXMM_LOAD_CHINESE"]=loadChinese?"1":"0";
-            start.EnvironmentVariables["CODEXMM_LOCALE_CHECK"]=allowOffline?"continue":"check";
+            start.EnvironmentVariables["CODEXMM_CONFIG_CACHE"]=configCache?"1":"0";
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
             start.StandardOutputEncoding = Encoding.UTF8;
             start.StandardErrorEncoding = Encoding.UTF8;
 
             var diagnostics = new Queue<string>();
-            var failures = new List<string>();
             var sync = new object();
             using (var log = new StreamWriter(new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite), new UTF8Encoding(false)))
             using (var process = new Process { StartInfo = start })
@@ -73,34 +81,12 @@ internal static class Launcher
                 };
                 process.ErrorDataReceived += (sender, output) => {
                     if (output.Data == null) return;
-                    string summary=null;
-                    if (output.Data=="CODEXMM_DISCOVERY_DONE") {
-                        if (failures.Count==0) return;
-                        summary=String.Join(Environment.NewLine,failures);
-                    }
-                    if (summary!=null) {
-                        var message=T("以下服务未加载，其他模型可以继续使用。","These providers did not load. Other models are still available.")+
-                            "\n\n"+summary+"\n\n"+T("请在开始菜单打开「CodexMM → 模型设置」检查配置。","Check Start → CodexMM → Model settings.");
-                        System.Threading.ThreadPool.QueueUserWorkItem(_=>MessageBox.Show(message,"CodexMM",MessageBoxButtons.OK,MessageBoxIcon.Warning));
-                        return;
-                    }
+                    // Partial provider failures are already recorded in the log.
                     lock (sync)
                     {
                         log.WriteLine(output.Data);
                         if (diagnostics.Count == 10) diagnostics.Dequeue();
                         diagnostics.Enqueue(output.Data);
-                        var issue=Regex.Match(output.Data,@"^(DEEPSEEK|ARK|Cursor|Antigravity|LM Studio) (?:model catalog unavailable|model discovery failed|ACP model discovery failed|configuration invalid|is configured\. Install|configuration incomplete|no Composer models)");
-                        if(issue.Success) {
-                            var code=Regex.Match(output.Data,@"HTTP \d{3}");
-                            string reason=output.Data.Contains("incomplete")?T("缺少凭据","Missing credentials"):
-                                output.Data.Contains("Install @cursor")?T("SDK 尚未安装","SDK unavailable"):
-                                output.Data.Contains("no compatible")||output.Data.Contains("no Composer")?T("未查到可用模型","No eligible models"):
-                                output.Data.Contains("activation lookup")?T("开通状态查询失败，请检查 AK/SK","Check Ark activation access keys"):
-                                output.Data.Contains("configuration invalid")?T("请检查服务地址和模型 ID","Check endpoint and model ID"):
-                                issue.Groups[1].Value=="LM Studio"?T("请检查本地服务、端口和令牌","Check local server, port and token"):
-                                T("查询失败，请检查网络和账号权限","Check connection and account access");
-                            failures.Add((issue.Groups[1].Value=="ARK"?T("豆包","Doubao"):issue.Groups[1].Value)+"  "+code.Value+"  "+reason);
-                        }
                     }
                 };
                 process.Start();
@@ -110,16 +96,6 @@ internal static class Launcher
                 result = process.ExitCode;
                 if (result == 47) {
                     throw new IOException(T("另一个 CodexMM 实例刚刚启动，本次中文加载已停止。请重新点击「加载中文」。", "Another CodexMM instance just started. Choose Load Chinese again."));
-                }
-                if (result == 45) {
-                    var choice=MessageBox.Show("已选择简体中文。暂时无法连接桌面配置服务，继续打开可能显示英文。\n\n是：检查网络后重试\n否：立即离线打开\n取消：暂不启动","CodexMM · 界面语言",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Information);
-                    if(choice==DialogResult.Cancel) return;
-                    allowOffline=choice==DialogResult.No;
-                    continue;
-                }
-                if (result == 46) {
-                    if(MessageBox.Show("当前 CodexMM 在离线时启动，重新打开窗口会沿用原来的语言。若仍是英文，请保存工作，在独立窗口选 File → Exit 完全退出后点「重试」。","CodexMM · 界面语言",MessageBoxButtons.RetryCancel,MessageBoxIcon.Information)==DialogResult.Retry) continue;
-                    return;
                 }
                 if (result == 44)
                 {
@@ -195,20 +171,44 @@ internal static class Launcher
         string marker=Path.Combine(app,".skip-welcome");
         bool skipNext=File.Exists(marker);
         while (true) {
-            var result=ShowWelcome(app,ref skipNext);
+            bool running=LocalRuntimeActive(app);
+            var result=ShowWelcome(app,ref skipNext,running);
             if(result==DialogResult.Yes) {
                 Configure(app,false);
                 continue;
             }
             loadChinese=result==DialogResult.Retry;
             if(!loadChinese && result!=DialogResult.OK)return false;
+            restartForCache=running && CacheChoice(app)!=(configCache?"1":"0");
             if(skipNext)File.WriteAllText(marker,"1");
             else if(File.Exists(marker))File.Delete(marker);
             return true;
         }
     }
 
-    static DialogResult ShowWelcome(string app,ref bool skipNext)
+    internal static bool UsedDefaultConfig(string app) {
+        var logs=Path.Combine(app,@".picker-profile\localappdata\Codex\Logs");
+        for(int day=0;day<2;day++) {
+            var dir=new DirectoryInfo(Path.Combine(logs,DateTime.Now.AddDays(-day).ToString("yyyy/MM/dd",CultureInfo.InvariantCulture)));
+            if(!dir.Exists)continue;
+            var files=dir.GetFiles("codex-desktop-*.log");
+            Array.Sort(files,(a,b)=>b.CreationTimeUtc.CompareTo(a.CreationTimeUtc));
+            for(int i=0;i<Math.Min(files.Length,12);i++) {
+                using(var file=new FileStream(files[i].FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+                using(var reader=new StreamReader(file)) {
+                    for(int j=0;j<500;j++) {
+                        var line=reader.ReadLine();
+                        if(line==null)break;
+                        if(line.Contains("[electron-message-handler] Codex runtime config selected "))
+                            return line.Contains("runtimeInstallConfig={} source=default");
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    static DialogResult ShowWelcome(string app,ref bool skipNext,bool running)
     {
         var values=new Dictionary<string,string>();
         foreach(var file in new[]{Path.Combine(app,".picker-profile","agent-providers.env"),Path.Combine(app,".env")}) {
@@ -234,7 +234,7 @@ internal static class Launcher
             form.Font=new Font("Microsoft YaHei UI",10);
             form.AutoScaleMode=AutoScaleMode.Dpi;
             form.AutoScaleDimensions=new SizeF(96,96);
-            form.ClientSize=new Size(616,554);
+            form.ClientSize=new Size(616,642);
             form.StartPosition=FormStartPosition.CenterScreen;
             form.FormBorderStyle=FormBorderStyle.FixedDialog;
             form.MaximizeBox=false;
@@ -269,19 +269,38 @@ internal static class Launcher
                 Text=!any?T("点击「配置模型」添加服务。已有 Gemini 订阅？安装并登录 Antigravity CLI 后即可自动检测。","Choose Model settings to add a provider. For Gemini, install and sign in to Antigravity CLI."):
                     ready[3]?T("已检测到 Antigravity CLI，无需填写路径。","Antigravity CLI detected. No path entry needed.")+Environment.NewLine+cli:
                     T("启动时会查询账号可用的模型。要添加其他服务，请点击「配置模型」。","Available models are checked at launch. Use Model settings to add another provider.")});
-            var chinese=new Button {Left=430,Top=423,Width=158,Height=43,Text="加载中文",Enabled=any,DialogResult=DialogResult.Retry};
+            var chinese=new Button {Left=430,Top=423,Width=158,Height=43,Text="重启并重试中文",Enabled=any,DialogResult=DialogResult.Retry};
             form.Controls.Add(chinese);
-            form.Controls.Add(new Label {Left=28,Top=423,Width=390,Height=43,ForeColor=muted,TextAlign=ContentAlignment.MiddleLeft,
-                Text=T("先保存工作。加载中文会自动退出并重启此 CodexMM。","Save work first. Load Chinese exits and restarts this CodexMM.")});
-            var skip=new CheckBox {Left=28,Top=491,Width=218,Height=34,Checked=skipNext,Text=T("下次直接启动","Skip this screen next time")};
-            var settings=new Button {Left=267,Top=486,Width=151,Height=43,Text=T("配置模型","Model settings"),DialogResult=DialogResult.Yes};
-            var launch=new Button {Left=430,Top=486,Width=158,Height=43,Text=T("进入 Codex","Open Codex"),Enabled=any,DialogResult=DialogResult.OK};
+            var language=new Label {Left=28,Top=420,Width=395,Height=52,ForeColor=muted,TextAlign=ContentAlignment.MiddleLeft,
+                Text=T("中文界面依赖桌面端获取远端配置。保存工作后可重启独立窗口重试。","Chinese requires online configuration. Save work before restarting CodexMM.")};
+            form.Controls.Add(language);
+            form.Shown+=async delegate {
+                try {
+                    if(await System.Threading.Tasks.Task.Run(()=>UsedDefaultConfig(app)) && !form.IsDisposed) {
+                        language.ForeColor=Color.FromArgb(151,77,0);
+                        language.Text=T("上次使用了默认运行配置。若界面为英文，请先检查网络并保存工作，再重启重试。","Last startup used defaults. If still in English, check connectivity and save work before retrying.");
+                    }
+                } catch(IOException) {} catch(UnauthorizedAccessException) {}
+            };
+            var cache=new CheckBox {Left=28,Top=476,Width=560,Height=32,Checked=configCache,
+                Text=T("启用配置缓存","Enable configuration cache")};
+            form.Controls.Add(cache);
+            form.Controls.Add(new Label {Left=48,Top=509,Width=540,Height=60,ForeColor=muted,
+                Text=T("首次联网后可复用中文配置。此选项同时开启 OpenAI 使用统计，可能发送设备和使用信息。仅影响 CodexMM，重启前请保存工作。","Start online once to cache language settings. This enables OpenAI analytics and may send device and usage data. Save work before restarting CodexMM.")});
+            var skip=new CheckBox {Left=28,Top=579,Width=218,Height=34,Checked=skipNext,Text=T("下次直接启动","Skip this screen next time")};
+            var settings=new Button {Left=267,Top=574,Width=151,Height=43,Text=T("配置模型","Model settings"),DialogResult=DialogResult.Yes};
+            var launch=new Button {Left=430,Top=574,Width=158,Height=43,Enabled=any,DialogResult=DialogResult.OK};
+            string saved=CacheChoice(app);
+            Action refresh=()=>launch.Text=running && saved!=(cache.Checked?"1":"0") ? T("保存并重启","Save and restart") : T("进入 Codex","Open Codex");
+            cache.CheckedChanged+=delegate{refresh();};
+            refresh();
             var primary=any?launch:settings;
             primary.FlatStyle=FlatStyle.Flat; primary.BackColor=blue; primary.ForeColor=Color.White;
             form.Controls.AddRange(new Control[]{skip,settings,launch});
             form.AcceptButton=primary;
             var result=form.ShowDialog();
             skipNext=skip.Checked;
+            configCache=cache.Checked;
             return result;
         }
     }

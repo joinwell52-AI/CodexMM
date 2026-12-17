@@ -1,5 +1,5 @@
 import {execFile, spawn} from 'node:child_process';
-import {desktopSettings,waitForLocaleNetwork,withChineseLocale} from './desktop-settings.mjs';
+import {desktopSettings,withChineseLocale,withConfigCache} from './desktop-settings.mjs';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {access, mkdir, mkdtemp, writeFile, readdir, readFile, realpath, rename, appendFile} from 'node:fs/promises';
@@ -84,9 +84,9 @@ if (gpt) {
     apiKey,thinking:{reasoning:{effort:'low'}}});
 }
 const loadChinese = windows && persistent && !attach && process.env.CODEXMM_LOAD_CHINESE === '1';
+const cacheChoice = windows && persistent && !attach ? process.env.CODEXMM_CONFIG_CACHE : undefined;
 const savedConfig = hasConfig ? await readFile(configPath,'utf8') : '';
 const startup = desktopSettings(persistent, loadChinese ? withChineseLocale(savedConfig) : savedConfig);
-let localeNetwork = 'skip';
 const env = {PATH:process.env.PATH, SYSTEMROOT:process.env.SystemRoot,
   WINDIR:process.env.WINDIR, ComSpec:process.env.ComSpec, ProgramData:process.env.ProgramData,
   TEMP:root, TMP:root, HOME:root, USERPROFILE:process.env.USERPROFILE, APPDATA:process.env.APPDATA,
@@ -191,7 +191,7 @@ function attachHandoff(req,res,body,routed) {
 }
 const server = createServer(async (req,res) => {
   if (req.method === 'GET' && req.url === '/v1/picker-health') {
-    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({profile:root,models:models.length,desktopPolicy:1,localeNetwork}));
+    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({profile:root,models:models.length,desktopPolicy:1,locale:startup.locale}));
     return;
   }
   if (req.method === 'GET' && new URL(req.url,'http://localhost').pathname === '/v1/models') {
@@ -369,6 +369,7 @@ if (hasConfig && !attach) {
   }
   let next = original.replace(/^base_url = "http:\/\/127\.0\.0\.1:\d+\/v1"$/m,routeLine);
   if (loadChinese) next = withChineseLocale(next);
+  next = withConfigCache(next,cacheChoice);
   if (persistent) {
     next = next.replace(/^web_search = "disabled"\r?\nproject_doc_max_bytes = 0\r?\ncheck_for_update_on_startup = false$/m,
       'check_for_update_on_startup = false')
@@ -389,28 +390,28 @@ if (hasConfig && !attach) {
   'cli_auth_credentials_store = "file"',
   ...(persistent && startup.locale === 'zh-CN' ? ['[desktop]','localeOverride = "zh-CN"'] : []),
   ...(persistent && windows ? ['[windows]','sandbox = "unelevated"'] : []),
-  '[analytics]','enabled = false','[feedback]','enabled = false',
+  '[analytics]',cacheChoice==='1'?'enabled = true':'enabled = false','[feedback]','enabled = false',
   '[model_providers.pickerdesk]','name = "Picker Lab - local route"',
   routeLine,
   'wire_api = "responses"','requires_openai_auth = false','supports_websockets = false',
   '',
 ].join('\n'),{flag:'wx'});
 
+if (cacheChoice==='0' || cacheChoice==='1') {
+  const marker=join(root,'config-cache.choice');
+  const temp=marker+'.'+process.pid;
+  await writeFile(temp,cacheChoice,{flag:'wx'});
+  await rename(temp,marker);
+  console.log('CodexMM configuration cache and analytics: '+(cacheChoice==='1'?'enabled':'disabled'));
+}
+
 if (gatewayOnly) {
   console.log(JSON.stringify({gatewayPid:process.pid,root,codexHome,port,gpt,mode:'gateway-only'}));
 } else {
   if (persistent) {
-    if (!attach && process.env.CODEXMM_GUI === '1') console.error('CODEXMM_DISCOVERY_DONE');
     console.log(`Picker gateway ready at http://127.0.0.1:${port}/v1 (${models.length} models).`);
   }
-  if (windows && persistent && !attach && startup.locale==='zh-CN') {
-    localeNetwork=await waitForLocaleNetwork(startup);
-    console.log('CodexMM zh-CN startup network: '+localeNetwork);
-    if (localeNetwork==='offline' && process.env.CODEXMM_LOCALE_CHECK==='check') {
-      server.close();
-      process.exit(45);
-    }
-  }
+  if (windows && persistent && !attach) console.log('CodexMM desktop language preference: '+(startup.locale ?? 'system'));
   const flags = [`--user-data-dir=${userData}`,...startup.flags];
   if (thread) flags.push(`codex://threads/${thread}`);
   else if (newChat) flags.push('codex://threads/new');

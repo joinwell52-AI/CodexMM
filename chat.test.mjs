@@ -7,7 +7,21 @@ import {join} from 'node:path';
 import {handoffStore} from './handoff.mjs';
 import {relayCodexStream,withHandoff} from './codex-responses.mjs';
 import {agentPrompt} from './agent-providers.mjs';
-import {desktopSettings,withChineseLocale} from './desktop-settings.mjs';
+import {desktopSettings,withChineseLocale,withConfigCache} from './desktop-settings.mjs';
+test('configuration cache preserves unrelated preferences and supports opt-out',()=>{
+  for (const nl of ['\n','\r\n']) {
+    const original=['[feedback]','enabled = false','[analytics] # setting','enabled = false # usage','[other]','enabled = false'].join(nl);
+    const on=withConfigCache(original,'1');
+    assert.equal(on,original.replace('false # usage','true # usage'));
+    assert.equal(withConfigCache(on,'0'),original);
+    assert.equal(withConfigCache(original,undefined),original);
+    for(const text of ['',original,'[desktop]'+nl+'[analytics]'+nl+'[other]']) {
+      const enabled=withConfigCache(text,'1');
+      assert.equal(withConfigCache(enabled,'1'),enabled);
+      assert.match(enabled,/\[analytics\].*\r?\nenabled = true/);
+    }
+  }
+});
 test('Load Chinese persists only the desktop language and survives subsequent launches',()=>{
   for(const nl of ['\n','\r\n']) {
     const before = ['[desktop] # UI',"localeOverride = 'en-US' # preference",'[other]','localeOverride = "en"'].join(nl);
@@ -82,19 +96,14 @@ test('LM Studio discovers loaded chat instances only and keeps auth optional',as
   await assert.rejects(discoverLMStudio({LMSTUDIO_BASE_URL:'http://example.com'},mock),/loopback/);
 });
 
-test('locale readiness retries transient failures and respects proxy and language', async () => {
-  const {waitForLocaleNetwork}=await import('./desktop-settings.mjs');
-  let calls=0;
-  const probe=async()=>++calls===2;
-  for(const settings of [desktopSettings(false,''),desktopSettings(true,'',{},'en-US'),
-    desktopSettings(true,'',{HTTPS_PROXY:'http://localhost:8888'},'zh-CN')])
-    assert.equal(await waitForLocaleNetwork(settings,probe),'skip');
-  assert.equal(calls,0);
+test('Chinese desktop startup uses local settings without a network preflight',()=>{
   const settings=desktopSettings(true,'',{},'zh-CN');
   assert.equal(settings.env.LANG,'zh_CN.UTF-8');
-  assert.equal(await waitForLocaleNetwork(settings,probe),'ready');
-  assert.equal(await waitForLocaleNetwork(settings,probe),'offline');
-  assert.equal(calls,5);
+  assert.deepEqual(settings.flags,['--lang=zh-CN']);
+  for (const file of ['desktop-settings.mjs','desktop-live.mjs','codex-windows.mjs']) {
+    const source=readFileSync(new URL(file,import.meta.url),'utf8');
+    assert.doesNotMatch(source,/ab\.chatgpt\.com|CODEXMM_LOCALE_CHECK|CODEXMM_DISCOVERY_DONE/);
+  }
 });
 
 test('production desktop uses the saved language and normal networking', () => {

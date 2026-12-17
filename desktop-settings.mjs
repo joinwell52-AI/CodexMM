@@ -1,3 +1,22 @@
+// The desktop SDK couples its configuration store to analytics.
+export function withConfigCache(config, choice) {
+  if (choice !== '1' && choice !== '0') return config;
+  const nl=config.includes('\r\n')?'\r\n':'\n';
+  const value=choice==='1'?'true':'false';
+  const setting='enabled = '+value;
+  const header=/^[ \t]*\[analytics\][ \t]*(?:#.*)?$/m.exec(config);
+  if (!header) {
+    if (/^[ \t]*analytics[ \t]*[.=]/m.test(config)) throw Error('Unsupported inline analytics configuration');
+    return config+(config && !config.endsWith('\n')?nl:'')+'[analytics]'+nl+setting+nl;
+  }
+  const offset=header.index+header[0].length;
+  const tail=config.slice(offset);
+  const section=tail.split(/^[ \t]*\[/m,1)[0];
+  const key=/^([ \t]*enabled[ \t]*=[ \t]*)(?:true|false)(?=[ \t]*(?:#.*)?$)/m;
+  if (!key.test(section)) return config.slice(0,offset)+nl+setting+tail;
+  return config.slice(0,offset)+section.replace(key,'$1'+value)+tail.slice(section.length);
+}
+
 export function withChineseLocale(config) {
   const nl = config.includes('\r\n') ? '\r\n' : '\n';
   const setting = 'localeOverride = "zh-CN"';
@@ -40,29 +59,4 @@ export function desktopSettings(persistent, config, source = process.env,
   } catch { /* Invalid hints fall back to the desktop's own language selection. */ }
   if (locale === 'zh-CN') Object.assign(env, {LANG:'zh_CN.UTF-8', LANGUAGE:'zh_CN:zh'});
   return {env, flags:locale ? ['--lang='+locale] : [], locale};
-}
-
-// The desktop resolves its translation setting during initialization. Only
-// wait for connectivity, never send credentials or fetch feature assignments.
-export async function waitForLocaleNetwork(settings, probe=localeProbe) {
-  if (settings.locale !== 'zh-CN' || Object.keys(settings.env).some(k=>/^(http|https|all)_proxy$/i.test(k)))
-    return 'skip';
-  for (let attempt=0; attempt<3; attempt++) {
-    if (await probe()) return 'ready';
-    if (attempt<2) await new Promise(resolve=>setTimeout(resolve,350));
-  }
-  return 'offline';
-}
-
-async function localeProbe() {
-  const {connect}=await import('node:tls');
-  const host='ab.chatgpt.com';
-  return new Promise(resolve=>{
-    const socket=connect({host,servername:host,port:443});
-    const finish=ok=>{clearTimeout(timer);socket.destroy();resolve(ok)};
-    const timer=setTimeout(()=>finish(false),1600);
-    socket.once('secureConnect',()=>finish(true));
-    socket.once('error',()=>finish(false));
-    socket.once('close',()=>{clearTimeout(timer);resolve(false)});
-  });
 }

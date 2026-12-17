@@ -203,11 +203,7 @@ async function start() {
   flags.push(`--port=${port}`);
   const entry = fileURLToPath(new URL('./desktop-live.mjs', import.meta.url));
   await run(process.execPath, [entry, desktop, ...flags]);
-  // Open the existing window first so a tray-only instance can still be quit.
-  if (flags.includes('--attach') && health.localeNetwork==='offline' &&
-      process.env.CODEXMM_LOCALE_CHECK==='check' && !process.exitCode && !refreshNeeded) {
-    process.exitCode=46;
-  } else if (refreshNeeded && !process.exitCode) {
+  if (refreshNeeded && !process.exitCode) {
     process.exitCode = 44;
     console.error(localized('Settings saved. Choose File > Quit in the reopened CodexMM window and relaunch to refresh models.',
       '配置已保存。请在重新打开的 CodexMM 窗口选择「文件 → 退出」，再启动以刷新模型列表。'));

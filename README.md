@@ -2,18 +2,18 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.3.9
+# CodexMM Launcher v0.3.10
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, Antigravity, and local LM Studio models into its native model picker. The Windows shortcut is named **CodexMM**.
 
-## What's new in v0.3.9 · December 16, 2026
+## What's new in v0.3.10 · December 17, 2026
 
-- **Load Chinese restarts this CodexMM automatically on Windows.** Save your work and choose **加载中文** on the startup screen. The launcher exits the instance for this installation's exact profile, waits for its gateway to finish, and restarts with Simplified Chinese selected. Other Codex profiles stay open. If the app refuses to exit, loading stops without force-closing it.
-- **The language choice is saved.** Subsequent starts retain Simplified Chinese. Windows process-isolation and shutdown-cancellation tests cover the restart path.
+- **Windows now offers Enable configuration cache, checked by default.** On first use, connect to the OpenAI configuration service. Once the interface appears in Chinese, choose File → Exit. The desktop can reuse the cached settings on later starts. We verified Chinese after a Windows reboot with the proxy off on one PC. Expired settings or a desktop update may require reconnecting.
+- **Privacy.** This option also enables OpenAI usage analytics in the separate CodexMM profile and may send device and usage information. Uncheck it and restart to turn analytics off. This may also disable configuration caching. Your regular Codex settings stay unchanged.
 
-## Earlier updates in v0.3.8
+## Startup tips
 
-- **Windows startup in Simplified Chinese.** CodexMM passes your language preference to the desktop. If the connection check fails, you can retry or open offline. The desktop may still display English offline.
+- **Fewer interruptions.** The launcher no longer runs a language connectivity check. If only some providers fail, check `logs/launcher.log`. If the interface stays in English, save your work, reconnect and choose **重启并重试中文** to restart only this CodexMM instance. The macOS and Linux previews retain their existing configuration flow.
 - **Optional LM Studio server.** If the local port refuses a connection and other models are available, the launcher skips LM Studio and logs the reason without a pop-up. Start Local Server and reopen CodexMM to load local models.
 
 ### LM Studio
@@ -56,7 +56,7 @@ This release fixes a missed Doubao retry when removing historical images leaves 
 
 Image diagnostics now check the actual request and distinguish earlier images, current uploads and tool results. A retry can replace earlier images with placeholders while keeping current attachments. CodexMM makes at most two retries for these compatibility errors.
 
-Check **v0.3.9** on the startup screen, reopen the affected chat and send a short follow-up. Windows also shows the version in Model settings and the launcher log.
+Check **v0.3.10** on the startup screen, reopen the affected chat and send a short follow-up. Windows also shows the version in Model settings and the launcher log.
 
 ### Upgrading on Windows
 
@@ -83,7 +83,7 @@ Install the official desktop app first. CodexMM includes neither the official ap
 - Find `.env`, `.picker-profile` and `launcher.log` in `~/Library/Application Support/CodexMM` on macOS or `~/.local/share/codexmm` on Linux. Keep the plaintext keys private. If detection fails, set `CODEXMM_DESKTOP` to the absolute path of the official executable.
 - To uninstall, move the Mac app to Trash or run `sudo apt remove codexmm` or `sudo dnf remove codexmm`. Personal data stays in the directory above.
 
-[Read the v0.3.9 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.9)
+[Read the v0.3.10 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.10)
 
 ## Windows uninstall and troubleshooting
 
