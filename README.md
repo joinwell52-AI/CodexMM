@@ -8,7 +8,7 @@
 
 The launcher opens the official Codex desktop app with a separate local profile. It supports DeepSeek, Doubao, Cursor Composer, Antigravity and local models via LM Studio. The Windows shortcut is named **CodexMM**.
 
-[How third-party models use the Codex agent framework · Guide and two field tests](docs/wechat-field-report.md) · [中文实测](docs/wechat-field-report.zh-CN.md)
+**[Read the illustrated CodexMM field report](https://joinwell52-ai.github.io/CodexMM/en.html)** · See the launcher, the native model picker and two real workflows on Windows. [中文图文实测](https://joinwell52-ai.github.io/CodexMM/)
 
 ## Why CodexMM
 

@@ -5,6 +5,9 @@ header,header a{display:flex;align-items:center;gap:10px}
 header{justify-content:space-between;padding:24px 0;border-bottom:1px solid #cddbeb;margin-bottom:48px}
 header a{font-size:16px;font-weight:700;text-decoration:none}
 header a:first-child{color:#162445;font-size:21px}
+nav{display:flex;gap:10px 18px;flex-wrap:wrap;font-weight:600;font-size:15px;margin:0 0 30px}
+nav a{text-decoration:none;border-bottom:1px solid #a3b5e9}
+[id]{scroll-margin-top:20px}
 a,small,figcaption b{color:#244ebd;text-underline-offset:4px}
 small{font-weight:700;letter-spacing:.08em}
 h1,h2,h3{line-height:1.4;text-wrap:balance}

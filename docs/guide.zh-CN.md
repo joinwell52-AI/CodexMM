@@ -8,7 +8,7 @@
 
 **CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer、Antigravity 和 LM Studio 本地模型。桌面快捷方式名为 **CodexMM**。
 
-[第三方模型接入 Codex 后，能用上哪些能力？看 CodexMM 的工作原理和两项实测](wechat-field-report.zh-CN.md)
+**[打开图文实测｜第三方模型接入 Codex 后，能用上哪些能力？](https://joinwell52-ai.github.io/CodexMM/)** 看启动界面、模型选择、运营报表核验，以及从定时采集到审稿发表的完整流程。
 
 ## 为什么做 CodexMM
 

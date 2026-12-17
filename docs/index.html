@@ -2,11 +2,12 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CodexMM 实测：第三方模型接入 Codex 后，能用上哪些能力？</title><link rel="stylesheet" href="report.css">
 <header><a href="https://github.com/joinwell52-AI/CodexMM"><img src="assets/codexmm-desktop-icon.png" width="36" alt=""> CodexMM</a><a href="en.html">English</a></header>
 <main><small>WINDOWS　 /　 2026.12.17　 /　 实测手记</small><h1>CodexMM 实测：第三方模型接入 Codex 后，能用上哪些能力？</h1>
+<nav><a href="#setup">启动与选模型</a><a href="#fleet">运营报表</a><a href="#workflow">定时采集到发表 →</a></nav>
 <p><strong>CodexMM 做的事，是把你选择的模型接入 Codex，让它用上 Codex 的智能体框架（Harness）。</strong> 模型负责理解要求、规划步骤，Codex 负责管理对话和任务，按权限调用工具，再把执行结果交给模型。</p>
 <p>这样一来，你可以在原生面板里用 Queue 追加要求，让定时任务到点启动，用本地命令处理文件，通过 MCP 连接业务工具，也可以让支持工具调用的模型通过 Computer Use 操作浏览器。具体能用哪些能力，取决于模型、接入模式、已启用的工具和授权。比如 LM Studio 的纯聊天模式就不加载工具。</p>
 <p>这些能力组合起来，能否让模型承担数字员工的工作，自己去取材料、操作软件、检查结果，到需要人做决定的时候再交回来？我们在运营和内容编辑两个岗位上各试了一次。</p>
 <p>这次实测用的是国产模型 <strong>DeepSeek V4.1 Flash</strong>，是我们能选到的最实惠的模型之一。</p>
-<figure><a href="assets/report-zh-CN.png" target="_blank" rel="noopener"><img src="assets/report-zh-CN.png" alt="启动页 · v0.3.10 的五路模型配置入口，使用空白配置截图。"></a><figcaption><b>01</b>启动页 · v0.3.10 的五路模型配置入口，使用空白配置截图。</figcaption></figure>
+<figure id="setup"><a href="assets/report-zh-CN.png" target="_blank" rel="noopener"><img src="assets/report-zh-CN.png" alt="启动页 · v0.3.10 的五路模型配置入口，使用空白配置截图。"></a><figcaption><b>01</b>启动页 · v0.3.10 的五路模型配置入口，使用空白配置截图。</figcaption></figure>
 
 <h2>为什么把模型接入 Codex？</h2>
 <p>一个做运营的人，今天要的是一份能打开的表格，明天可能要的是每天早上准时送来的简报。模型要做完这些事，得知道去哪里取数据，能操作那台电脑，还得有地方接收下一条指令。</p>
@@ -25,14 +26,14 @@
 <p>每天都要做的事，可以交给 <strong>Codex 原生定时任务</strong>。把任务要求、执行时间和交付位置写清楚，结果就能回到创建它的聊天。本地任务运行时，电脑要保持唤醒，CodexMM 需要运行，联网采集还需要网络可用。</p>
 <p>需要连接其他服务时，可以在 CodexMM 的独立配置里启用 <strong>MCP 工具</strong>。以微信桥为例，完成授权、登记目标聊天后，人在外面也可以从微信发来要求，消息进入对应聊天排队，结果再传回微信。团队有固定的验收方法，还可以把步骤写成 <strong>Skill（技能）</strong>，供后续任务复用。</p>
 <p>这些能力可以按岗位选用。下面两项工作使用同一个模型，分别验证业务报表交付和内容编辑流程。模型切换、微信桥转发和自定义技能没有纳入这两项实测。</p>
-<h2>实测一 · 运营人员交办一份车辆档案</h2>
+<h2 id="fleet">实测一 · 运营人员交办一份车辆档案</h2>
 <p><strong>工作要求：登录业务系统 → 导出车辆档案 → 检查表格 → 交回文件。</strong></p>
 <p>10:49，模型通过浏览器工具找到登录入口，检查表单。登录过程需要选择单位、完成验证。10:53，它再次查看页面，确认已经进入业务系统。随后，它在车辆档案页执行导出。10:54:46，电脑下载目录里出现了一个 Excel 文件。</p>
 <p>检查文件时，第一次用 Python 读取工作簿的命令失败了。模型随后改用本地命令读取 Excel 文件内部的工作表数据。聊天记录显示，工作表共有 995 行，扣掉一行表头，得到 <strong>994 条车辆记录</strong>。</p>
 <p>10:55，模型把文件复制到交付目录，核对原件和副本的校验值，在聊天里给出下载链接。事后我们再次逐字节比较了两个文件，内容一致。这个检查能确认交回的就是下载的那份表，业务数据本身是否准确还要由运营人员判断。</p>
 <figure><a href="assets/report-check.png" target="_blank" rel="noopener"><img src="assets/report-check.png" alt="事后核验 · 重新读取两份 Excel 生成的脱敏核验报告截图，未展示车辆明细。"></a><figcaption><b>03</b>事后核验 · 重新读取两份 Excel 生成的脱敏核验报告截图，未展示车辆明细。</figcaption></figure>
 
-<h2>实测二 · 内容编辑交办一期行业报道</h2>
+<h2 id="workflow">实测二 · 内容编辑交办一期行业报道</h2>
 <p><strong>工作要求：定时采集信息 → 撰写图文 → 后台排版 → 人工审稿 → 授权发表 → 核对结果。</strong></p>
 <p>同一天，我们把这份工作分成两个阶段。每天都要重复的采集和写稿由定时任务启动。稿件准备好后，由编辑决定哪一期进入发表流程。</p>
 <h3>1 / 一次交办，安排每天的两项工作</h3>
@@ -46,9 +47,9 @@
 <p>09:55，第二项任务读取同一天的 research.md。看交付文件列表，研究稿和它生成的网页、可编辑稿都在一起。</p>
 <figure><a href="assets/report-writing.png" target="_blank" rel="noopener"><img src="assets/report-writing.png" alt="成稿 · 第二项用时 5 分 14 秒，交回图文网页、可编辑稿和研究材料。"></a><figcaption><b>06</b>成稿 · 第二项用时 5 分 14 秒，交回图文网页、可编辑稿和研究材料。</figcaption></figure>
 
-<p>这里最容易出错的是草稿。第一次上传图片时操作中断，后台已经自动保存了一个同名副本。我们让模型继续处理，按更新时间找出带正文和封面的版本，再打开预览核对。编辑能在聊天里提出修改意见，也能在手机上看到改动落到了哪一版。</p>
 <h3>4 / 从本地文件到服务号草稿</h3>
 <p>11:31，编辑在另一条聊天里让模型拿当天的稿件排版。Computer Use 找到已登录的服务号后台，填写标题和摘要，粘贴正文、上传配图，再检查草稿预览。</p>
+<p>这里最容易出错的是草稿。第一次上传图片时操作中断，后台已经自动保存了一个同名副本。我们让模型继续处理，按更新时间找出带正文和封面的版本，再打开预览核对。编辑能在聊天里提出修改意见，也能在手机上看到改动落到了哪一版。</p>
 <figure><a href="assets/report-review.png" target="_blank" rel="noopener"><img src="assets/report-review.png" alt="审稿 · 12:14 保存修改后的草稿，编辑看过预览后才授权发表。"></a><figcaption><b>07</b>审稿 · 12:14 保存修改后的草稿，编辑看过预览后才授权发表。</figcaption></figure>
 
 <h3>5 / 编辑扫码后，回查正式链接</h3>
