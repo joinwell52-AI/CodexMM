@@ -6,6 +6,24 @@
 
 CodexMM Launcher opens the official Codex desktop app with a separate local profile and loads DeepSeek, Doubao, Cursor Composer, Antigravity, and local LM Studio models into its native model picker. The Windows shortcut is named **CodexMM**.
 
+## Why CodexMM
+
+**Use third-party models in the Codex agent environment.** The model plans the work. Codex manages the chat, queues follow-ups, schedules tasks and runs tools under the chat's permissions and approval settings.
+
+- **Continue in the same chat.** Switch models without starting over. Send a follow-up through the native Queue or use Weixin Bridge to deliver it to the registered chat.
+- **Work with local files and services.** A tool-capable model can run commands, process downloaded spreadsheets and call MCP tools configured in the CodexMM profile. LM Studio's Chat only mode omits tools.
+
+### Scheduled tasks in practice
+
+On December 17, 2026, we ran two daily tasks with DeepSeek in one CodexMM chat on Windows. Codex triggered both automatically and posted both results back to that chat.
+
+| Task | Scheduled | Actual run (China Standard Time) | Output |
+| --- | --- | --- | --- |
+| Car rental industry news briefing | 09:30 | 09:34–09:46 | `research.md` with eight news highlights |
+| Illustrated article based on the briefing | 09:50 | 09:55–10:01 | `article.md` and `article.html` with two photos and six SVG charts |
+
+To try this, ask Codex to schedule both tasks in the same chat and have the second read the day's `research.md`. Keep the computer awake, the CodexMM window running and the network connected. Both tasks started several minutes late in this run. Leave time for the first task to finish.
+
 ## What's new in v0.3.10 · December 17, 2026
 
 - **Windows now offers Enable configuration cache, checked by default.** On first use, connect to the OpenAI configuration service. Once the interface appears in Chinese, choose File → Exit. The desktop can reuse the cached settings on later starts. We verified Chinese after a Windows reboot with the proxy off on one PC. Expired settings or a desktop update may require reconnecting.
@@ -101,12 +119,6 @@ Install the official desktop app first. CodexMM includes neither the official ap
 **Upgrading?** Close CodexMM and run the installer in the same directory to keep your `.env` and chat history.
 
 ![Earlier welcome screen, before LM Studio support](docs/assets/setup-welcome-en-US.png)
-
-## Why CodexMM
-
-Switch models within the same Codex chat while keeping its history and message queue. Send a follow-up in the desktop panel or let Weixin Bridge deliver it to the same registered chat. Codex manages the queue, and the model selected in that chat generates the reply.
-
-The selected model can request local tools and MCP tools configured in the CodexMM window. Codex executes those calls under the chat's permissions and approval settings.
 
 ## Install and launch
 
