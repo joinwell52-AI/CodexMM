@@ -8,6 +8,8 @@ header a:first-child{color:#162445;font-size:21px}
 nav{display:flex;gap:10px 18px;flex-wrap:wrap;font-weight:600;font-size:15px;margin:0 0 30px}
 nav a{text-decoration:none;border-bottom:1px solid #a3b5e9}
 [id]{scroll-margin-top:20px}
+.example{border-left:4px solid #39735c;margin:18px 0;padding:14px 18px;background:#eff8f4;color:#16402f}
+code{font-size:.93em;background:#f1f4fb;padding:2px 5px}
 .takeaway{border-left:4px solid #2858c6;background:#edf3ff;padding:18px 22px;margin:18px 0 24px;border-radius:0 12px 12px 0}
 .takeaway>strong{display:block;color:#143c97;font-size:1.16em;line-height:1.5}
 .takeaway p{margin:8px 0 0}

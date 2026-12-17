@@ -1,42 +1,78 @@
-# CodexMM in practice: Which Codex capabilities can third-party models use?
+# How to connect third-party models to Codex with CodexMM and test two real workflows
 
 [中文实测](wechat-field-report.zh-CN.md) · [CodexMM guide](../README.md) · Windows, December 17, 2026
 
-> **Choose your model. Keep Codex scheduling and computer control.**
->
-> We connected DeepSeek V4.1 Flash to OpenAI’s Codex desktop app with CodexMM. Codex scheduled the work, and the model researched and drafted the story. For browser sign-in, exports and draft edits, it used Computer Use built into Codex desktop. Those actions required no separate third-party MCP server.
+CodexMM is an open-source launcher we built for the Codex desktop app. It opens your existing installation with a separate profile and puts third-party and local models in the picker beside the chat box. You can keep your regular Codex settings.
 
-When the model service, tools and websites are directly reachable, there is no need to enable a proxy for model calls. CodexMM does not provide a network proxy. Desktop configuration services and third-party sign-ins have their own connectivity requirements.
+We started with a practical question for teams in China. If we choose a model we can reach directly, can Codex still schedule research, operate a browser, download a spreadsheet and check the result?
 
-**CodexMM connects the model. The model decides what to do. Codex runs the tools.** Each result gives the model fresh information for its next decision.
+> **Choose the model. Let Codex handle scheduling and computer control.** We used DeepSeek V4.1 Flash, an affordable Chinese model, to export 994 vehicle records and take a news briefing through editorial approval and publication. Both jobs used Computer Use built into Codex desktop. Neither required a separate third-party MCP server for browser work.
 
-You can queue follow-ups in the native panel, schedule recurring work, process files with local commands, and operate a browser through Computer Use. Availability depends on the model, integration mode, enabled tools and permissions. For example, LM Studio's Chat only mode omits tools.
+## Two things to prepare
 
-Could a model use these capabilities together to work as a digital employee, gathering materials, operating software and checking results while leaving decisions to people? We tried one operations job and one editorial job.
+**A computer that runs Codex.** We tested CodexMM v0.3.10 on Windows x64. Follow [OpenAI’s Windows setup instructions](https://developers.openai.com/codex/app/windows/) and check that you can open the Codex workspace. The launcher does not include the official desktop app. The [macOS and Linux previews](https://github.com/joinwell52-AI/CodexMM/blob/main/README.md#one-release-for-three-platforms) use a different setup flow.
 
-We used **DeepSeek V4.1 Flash**, one of the most affordable Chinese models available to us.
+**One model provider.** Choose any one of the five options. For this walkthrough, create an API key on the [DeepSeek platform](https://platform.deepseek.com/api_keys) and check your available balance. If you already run LM Studio, skip to the local model instructions below.
 
-![Launcher · Five provider options in v0.3.10 with a clean profile.](assets/report-en-US.png)
+If your network can reach the provider, tools and target websites directly, model calls need no additional proxy. CodexMM does not provide a proxy. Desktop configuration services and third-party sign-ins have their own connectivity requirements.
 
-*Launcher · Five provider options in v0.3.10 with a clean profile.*
+## From installation to a first tool call
 
-## Why bring a model into Codex?
+### 1. Install and open CodexMM
 
-An operations team might need a spreadsheet today and a briefing every morning next week. To deliver either, a model needs access to the right materials, a way to operate the computer and a place to receive follow-up instructions.
+Get the [Windows x64 installer](https://github.com/joinwell52-AI/CodexMM/releases/latest/download/CodexMM-Launcher-Setup.exe) from [GitHub Releases](https://github.com/joinwell52-AI/CodexMM/releases/latest). Run it and double-click the **CodexMM** desktop shortcut. The welcome screen lists five providers. You only need to configure one.
 
-**CodexMM lets you choose the model and keep the Codex working environment.** The launcher opens the installed Codex desktop app with a separate profile and adds configured models to the native picker. A [local gateway](../desktop-live.mjs) carries requests and tool calls between the model and Codex. The model decides what to do next. Codex runs available tools under the chat’s permissions and returns file contents, command output or the state of a page.
+![Welcome screen · If you skipped this page, open CodexMM → Welcome from the Windows Start menu.](assets/report-en-US.png)
 
-Consider a spreadsheet export. The website may still be generating the file after the click. Can the model check the download directory, inspect the workbook, count the rows and deliver a copy? Those steps together make the job useful.
+*Welcome screen · If you skipped this page, open CodexMM → Welcome from the Windows Start menu.*
+
+### 2. Connect DeepSeek
+
+Select Set up beside DeepSeek. Paste the key into API Key and choose Save. The launcher queries the model catalog before updating your configuration. Keys are stored locally in plaintext. Keep the configuration file and screenshots containing keys private.
+
+![Model settings · DeepSeek needs one field. Saving and launching are separate steps.](assets/setup-deepseek-en-US.png)
+
+*Model settings · DeepSeek needs one field. Saving and launching are separate steps.*
+
+### 3. Pick a model in Codex
+
+Return to the welcome screen and click Open Codex. Start a chat, click the model name beside the input box and choose a DeepSeek model. We selected V4.1 Flash. If an older window is still running after you add a provider, save your work, exit CodexMM completely and reopen it to refresh the list.
+
+![Native model picker · This early Picker Lab screenshot shows the location of the menu. Available models depend on configuration and account access.](assets/report-picker.png)
+
+*Native model picker · This early Picker Lab screenshot shows the location of the menu. Available models depend on configuration and account access.*
+
+### 4. Try a read-only task
+
+A successful save confirms catalog access. To test a real tool call, open a new empty project folder and send this message.
+
+> Run a local command to inspect the working directory. Return only the folder name and number of top-level files. Do not create, change or delete anything.
+
+Expand the tool activity and compare the command result with File Explorer. You can now tell whether the model responded and whether Codex actually ran a command. If you only get instructions, check whether the selected mode supports tools and whether an approval prompt is waiting.
+
+## Connecting the other four providers
+
+Select Set up beside the service you want to add. Each one uses different credentials.
+
+**Doubao via Volcengine Ark.** Obtain an [Ark API key](https://docs.volcengine.com/docs/ark/api-key?lang=zh) for model calls. Enter an Access Key ID and matching Secret Access Key so the launcher can list activated models. Save and pick a model in Codex.
+
+**Cursor Composer.** Enter a Cursor API key from the [Cursor dashboard](https://cursor.com/dashboard?tab=cloud-agents). On first use, the Windows package downloads the Cursor SDK from npm. The picker lists Composer models returned for your account.
+
+**Antigravity with a Gemini subscription.** Install an ACP-compatible [Antigravity CLI](https://antigravity.google/docs/getting-started/) and sign in locally with your subscription account. Once detected, the launcher shows the CLI path. This route needs no Gemini API key. If detection fails, set `ANTIGRAVITY_CLI` to the full executable path in advanced settings.
+
+**Local models via LM Studio.** Load a chat model, start Local Server and paste the Reachable at address into CodexMM. Enter an API token only if authentication is enabled. Chat only works well for simple conversations. To try the command above, select Tools and use a model that supports tool calls with enough context space.
+
+## How the model and Codex share the work
+
+**CodexMM connects the model. The model decides what to do. Codex runs the tools.** The [local gateway](https://github.com/joinwell52-AI/CodexMM/blob/main/desktop-live.mjs) routes a request to your model. Codex runs permitted tools and returns page state, file contents or command output. Cloud providers may receive task text and relevant tool results. Start with non-sensitive material.
+
+Consider a spreadsheet export. The website may still be generating the file after the click. Can the model find the download, check the row count and deliver the correct copy? That question led to our first field test.
 
 ## What can you delegate?
 
 ### Assign work, queue a follow-up and switch models
 
 If you remember to ask for a separate copy while the current turn is running, add that instruction to the native **Queue** for the next turn.
-
-![Native picker · An early Picker Lab test showing DeepSeek and Doubao. Your configured list will differ.](assets/report-picker.png)
-
-*Native picker · An early Picker Lab test showing DeepSeek and Doubao. Your configured list will differ.*
 
 You can also switch models in the same chat. CodexMM supports handoff across DeepSeek, Doubao, Cursor and Antigravity. It keeps selected goals, constraints, progress and recent messages separately for each thread. Notes can omit details. For important figures and final drafts, ask the next model to read the file directly.
 
@@ -117,9 +153,6 @@ The tricky part was identifying the right draft. The first image upload stalled,
 ![Chat confirming publication after the editor scanned the QR code](assets/report-published-redacted.png)
 
 *Published · Submitted at 12:29 and confirmed in the chat at 12:32. Account name and article URL redacted.*
-
-
-
 
 ## What did the two runs establish?
 
