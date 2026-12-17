@@ -3,10 +3,9 @@
 <header><a href="https://github.com/joinwell52-AI/CodexMM"><img src="assets/codexmm-desktop-icon.png" width="36" alt=""> CodexMM</a><a href="index.html">简体中文</a></header>
 <main><small>WINDOWS　 /　 2026.12.17　 /　 FIELD NOTES</small><h1>CodexMM in practice: Which Codex capabilities can third-party models use?</h1>
 <nav><a href="#setup">Setup</a><a href="#fleet">Fleet report</a><a href="#workflow">Editorial workflow →</a></nav>
-<p>OpenAI is a leader in AI agents. We built CodexMM around a practical question for teams in China. Can we use a locally accessible model provider while keeping Codex scheduled tasks and computer control?</p>
-<p>With Codex desktop installed, CodexMM can route model requests directly to a provider reachable from your network. Codex can schedule a morning briefing, and the model can use Computer Use to operate a browser, sign in to a business system, export a report and verify the file with local commands.</p>
+<aside class="takeaway"><strong>Choose your model. Keep Codex scheduling and computer control.</strong><p>We connected DeepSeek V4.1 Flash to OpenAI’s Codex desktop app with CodexMM. Codex scheduled the work, and the model researched and drafted the story. For browser sign-in, exports and draft edits, it used Computer Use built into Codex desktop. Those actions required no separate third-party MCP server.</p></aside>
 <p>When the model service, tools and websites are directly reachable, there is no need to enable a proxy for model calls. CodexMM does not provide a network proxy. Desktop configuration services and third-party sign-ins have their own connectivity requirements.</p>
-<p><strong>CodexMM connects your choice of model to the Codex agent framework, also called the harness.</strong> The model interprets the request and plans the work. Codex manages conversations and tasks, runs permitted tools and returns the results to the model.</p>
+<p><strong>CodexMM connects the model. The model decides what to do. Codex runs the tools.</strong> Each result gives the model fresh information for its next decision.</p>
 <p>You can queue follow-ups in the native panel, schedule recurring work, process files with local commands, and operate a browser through Computer Use. Availability depends on the model, integration mode, enabled tools and permissions. For example, LM Studio's Chat only mode omits tools.</p>
 <p>Could a model use these capabilities together to work as a digital employee, gathering materials, operating software and checking results while leaving decisions to people? We tried one operations job and one editorial job.</p>
 <p>We used <strong>DeepSeek V4.1 Flash</strong>, one of the most affordable Chinese models available to us.</p>
@@ -22,7 +21,7 @@
 <figure><a href="assets/report-picker.png" target="_blank" rel="noopener"><img src="assets/report-picker.png" alt="Native picker · An early Picker Lab test showing DeepSeek and Doubao. Your configured list will differ."></a><figcaption><b>02</b>Native picker · An early Picker Lab test showing DeepSeek and Doubao. Your configured list will differ.</figcaption></figure>
 
 <p>You can also switch models in the same chat. CodexMM supports handoff across DeepSeek, Doubao, Cursor and Antigravity. It keeps selected goals, constraints, progress and recent messages separately for each thread. Notes can omit details. For important figures and final drafts, ask the next model to read the file directly.</p>
-<h3>Operate a browser on Windows and verify the local files</h3>
+<h3>How built-in Computer Use operates a browser on Windows</h3>
 <p><strong><a href="https://developers.openai.com/codex/app/computer-use/">Computer Use</a> is built into the Codex desktop app.</strong> On Windows we used it to inspect browser tabs, identify forms, enter text, click buttons and check the resulting pages. No separate third-party MCP server was needed for these actions.</p>
 <p>Local commands and file tools can inspect downloaded spreadsheets, organize source material, generate charts and check image paths in HTML. Both jobs below involved browser interactions on Windows and local commands.</p>
 <h3>Schedule recurring work in Codex</h3>
@@ -32,7 +31,7 @@
 <p>Both cases used tools supplied with Codex. We kept the same model throughout and did not install dedicated MCP servers for the fleet system or WeChat publishing.</p>
 <h2 id="fleet">Field test 1 · Delivering a fleet register</h2>
 <p><strong>Model tested</strong>　DeepSeek V4.1 Flash</p>
-<p><strong>Built-in Codex tools</strong>　Computer Use handled the browser sign-in flow and export. Local commands and file tools inspected the workbook, counted rows, copied the file and compared checksums.</p>
+<aside class="takeaway"><strong>Built-in Computer Use exported the file. Local commands counted 994 records.</strong><p>The model found the fleet register in the browser and selected Export. It then used Codex shell tools to count rows, copy the workbook and compare the files.</p></aside>
 <p><strong>Sign in → export vehicle records → inspect the workbook → deliver a copy.</strong></p>
 <p>At 10:49 the model located the sign-in page and inspected the form. The flow required an organization selection and verification. At 10:53 the model checked that the business system had opened and proceeded to the vehicle register. At 10:54:46 an Excel file appeared in Downloads.</p>
 <p>The first Python command to read the workbook failed. The model switched to local commands that inspected the worksheet data inside the Excel file. The chat reported 995 rows including one header, leaving <strong>994 vehicle records</strong>.</p>
@@ -41,7 +40,7 @@
 
 <h2 id="workflow">Field test 2 · Producing an industry article</h2>
 <p><strong>Model tested</strong>　DeepSeek V4.1 Flash</p>
-<p><strong>Built-in Codex tools</strong>　Scheduled tasks triggered research and writing. Shell commands, file editing and image inspection supported research, drafting and illustration checks. Computer Use operated the browser to save the draft, replace images and verify publication.</p>
+<aside class="takeaway"><strong>Codex scheduled research and writing. Computer Use handled web editing.</strong><p>The model used local tools to create the article. Once the editor requested a draft, it used built-in Computer Use to save and revise it, then checked publication after human approval and verification.</p></aside>
 <p><strong>Gather news → write and illustrate → lay out the draft → review → authorize publication → verify the result.</strong></p>
 <p>We scheduled the recurring research and writing. Once the draft was ready, an editor decided whether it should proceed to publication.</p>
 <h3>1 / Schedule both jobs in one message</h3>
@@ -67,9 +66,13 @@
 <h3>Run timeline</h3>
 <table><tr><th> Beijing time </th><th> Work </th><th> Evidence </th></tr><tr><td> 09:34–09:46 </td><td> The 09:30 job started automatically and collected car rental news </td><td> Eight highlights, sources and chart suggestions in the research file </td></tr><tr><td> 09:55–10:01 </td><td> The 09:50 job read the research and wrote the article </td><td> Both photos and all six charts in the first draft resolved to local files </td></tr><tr><td> 11:31–11:45 </td><td> The editor requested layout in a separate chat and the model operated the signed-in WeChat dashboard </td><td> A draft preview opened on mobile </td></tr><tr><td> 11:46–12:14 </td><td> The editor requested two rounds of image changes </td><td> The updated preview used the rental location photo the editor selected </td></tr><tr><td> 12:20–12:32 </td><td> The editor approved publication and scanned a QR code. The model checked again </td><td> Under review changed to Published and the permanent link opened </td></tr></table>
 <h2>What did the two runs establish?</h2>
-<p><strong>A third-party model working through Codex completed both workflows with people responsible for authorization and acceptance.</strong> The operations team received a verified spreadsheet copy. The editor received a working public link. Each job encountered a failed step and continued after checking what had actually happened.</p>
+<aside class="takeaway"><strong>Choose your model. Keep Codex scheduling and computer control.</strong><p>The same model, connected through CodexMM, delivered a byte-verified Excel file and an article published after editorial review and human verification.</p></aside>
 <p>For a first trial, choose a recurring job with an outcome you can inspect. Agree on <strong>where to get the material, what to deliver and when to wait for a person</strong>. Open the result after the first run. Once the steps are reliable, schedule the repeatable parts.</p>
 <p><a href="https://github.com/joinwell52-AI/CodexMM/blob/main/README.md#install-and-launch">Install CodexMM</a> · <a href="https://github.com/joinwell52-AI/CodexMM/blob/main/README.md#set-up-a-provider">Set up a provider</a></p>
-<h3>Optional extension · Continue a Codex chat from WeChat</h3>
-<p>CodexMM works on its own. To continue a task from your phone, install and configure <a href="https://github.com/joinwell52-AI/weixin-bridge">Weixin Bridge MCP</a> separately in the CodexMM profile. Authorize WeChat and register the target chat to send follow-ups and receive replies there.</p>
+<section id="wechat"><h2>Away from your desk? Send a job from WeChat.</h2>
+<p>Yes. With the optional Weixin Bridge MCP installed, you can assign work to Codex from your phone. Here’s a message you could send on the way to a meeting.</p>
+<blockquote>I’m meeting a client this afternoon. Prepare a one-page brief on the past week in car rentals. Pick the three biggest changes, include sources and send it back here.</blockquote>
+<p><strong>Send the task in WeChat. Codex runs it on your computer. Get the result back in WeChat.</strong> The bridge delivers your message to the Codex chat you picked, where the selected model can use existing files and authorized tools. Follow up with “How does the second change affect our fleet?”</p>
+<p>Configure the bridge in CodexMM, scan to authorize WeChat and register the chat you want to use. Leave your computer awake and online with CodexMM and the bridge running.</p>
+<a class="start" href="https://github.com/joinwell52-AI/weixin-bridge">Set up Weixin Bridge and send your first task →</a></section>
 </main></html>
