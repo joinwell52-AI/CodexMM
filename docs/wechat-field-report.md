@@ -1,78 +1,75 @@
-# CodexMM in practice: Can a third-party model take a scheduled briefing all the way to WeChat publication?
+# What work can you delegate to a digital employee built with CodexMM?
 
-[中文实测](wechat-field-report.zh-CN.md) · [CodexMM](../README.md) · Windows, December 17, 2026
+[中文实测](wechat-field-report.zh-CN.md) · [CodexMM guide](../README.md) · Windows, December 17, 2026
 
-We scheduled two jobs in a Codex chat in the morning. By 10:01 we had an illustrated industry article. Around noon, our editor asked for two rounds of picture changes in chat, approved the preview and scanned a QR code.
+Ask a model to write an article and an editor still has to find pictures, lay out the page and check the preview. Ask it to analyze a fleet and someone in operations may first have to sign in, export a spreadsheet and upload it to the chat.
 
-[Open the car rental article we published on WeChat](https://mp.weixin.qq.com/s/zkvEDyyi6jEJltmb2J_u4Q) and take a look at the rental location in the lead photo. Our editor picked it after reviewing two earlier versions.
+We wanted to move the handoff earlier. **Could we assign a routine job, let the model gather the materials, operate the software and check the result, then come back to us for decisions?** That is what we mean by a digital employee.
 
-**We built CodexMM so people could choose their model and keep working in the Codex desktop app**, with its chat panel, message queue, scheduled tasks and tools.
+We used **DeepSeek V4.1 Flash**, one of the most affordable Chinese models available to us.
 
-For this run we used **DeepSeek V4.1 Flash**, one of the most affordable Chinese models available to us.
+## Why bring a model into Codex?
 
-## Keep the conversation and tools when you switch models
+An operations team might need a spreadsheet today and a briefing every morning next week. To deliver either, a model needs access to the right materials, a way to operate the computer and a place to receive follow-up instructions.
 
-CodexMM opens the installed desktop app with a separate profile. Configured models appear in the native picker. You can discuss a story angle with one model and switch to another in the same chat to revise the outline. While a turn is running, you can use Queue to leave a follow-up such as “Add a chart showing changes in fleet size.”
+**CodexMM lets you choose the model and keep the Codex working environment.** The launcher opens the installed Codex desktop app with a separate profile and adds configured models to the native picker. A [local gateway](../desktop-live.mjs) carries requests and tool calls between the model and Codex. The model decides what to do next. Codex runs available tools under the chat’s permissions and returns file contents, command output or the state of a page.
 
-The [local gateway](../desktop-live.mjs) routes the request to the selected model. The model decides which file to read, command to run or page to inspect. Codex runs available tools under the chat’s permissions and returns the results so the model can decide what to do next.
+Consider a spreadsheet export. The website may still be generating the file after the click. Can the model check the download directory, inspect the workbook, count the rows and deliver a copy? Those steps together make the job useful.
 
-You can also configure **MCP tools** in the separate CodexMM profile. For example, after setting up Weixin Bridge, authorizing WeChat and registering a chat, an editor away from the computer can send feedback from WeChat to that chat’s queue.
+## What can you delegate?
 
-We kept the same model throughout this run. Weixin Bridge handles chat delivery. For the actual publishing work here, **Computer Use operated the WeChat web editor**.
+### Assign work, queue a follow-up and switch models
 
-## Two scheduled jobs handed work over through local files
+If you remember to ask for a separate copy while the current turn is running, add that instruction to the native **Queue** for the next turn.
 
-We scheduled a daily car rental news briefing and a second job to read that day's research and turn it into an illustrated article for mobile readers. Codex posted both results back to the chat where we set up the jobs. All times below are Beijing time.
+You can also switch models in the same chat. CodexMM supports handoff across DeepSeek, Doubao, Cursor and Antigravity. It keeps selected goals, constraints, progress and recent messages separately for each thread. Notes can omit details. For important figures and final drafts, ask the next model to read the file directly.
 
-| Time | Event | Evidence |
+### Operate a browser on Windows and verify the local files
+
+**Computer Use** lets a model inspect browser pages, identify forms, click buttons, fill fields and check the resulting screen through Codex tools. This is useful when a business website has no convenient integration.
+
+Local commands and file tools can inspect downloaded spreadsheets, organize source material, generate charts and check image paths in HTML. Both jobs below involved browser interactions on Windows and local commands.
+
+### Schedule recurring work and follow up from WeChat
+
+Use **Codex scheduled tasks** to specify what to do, when to start and where to deliver the result. The output can return to the originating chat. Keep the computer awake and CodexMM running for local jobs, with network access for online research.
+
+For external services, configure **MCP tools** in the separate CodexMM profile. With Weixin Bridge authorized and the target chat registered, a colleague away from the desk can send instructions from WeChat to that chat’s queue and receive results in WeChat. Teams can also write recurring checks as a **Skill** for future tasks.
+
+We used one model for both jobs below. These runs covered operations reporting and editorial work. They did not test model switching, Weixin Bridge delivery or custom skills.
+
+## Field test 1 · Delivering a fleet register
+
+**Sign in → export vehicle records → inspect the workbook → deliver a copy.**
+
+At 10:49 the model located the sign-in page and inspected the form. The flow required an organization selection and verification. At 10:53 the model checked that the business system had opened and proceeded to the vehicle register. At 10:54:46 an Excel file appeared in Downloads.
+
+The first Python command to read the workbook failed. The model switched to local commands that inspected the worksheet data inside the Excel file. The chat reported 995 rows including one header, leaving **994 vehicle records**.
+
+At 10:55 the model copied the file into the delivery directory, checked the two hashes and returned a link in the chat. We later compared the two files byte for byte. They matched. This confirmed the integrity of the delivered copy. Assessing the underlying fleet data still falls to the operations team.
+
+## Field test 2 · Producing an industry article
+
+**Gather news → write and illustrate → lay out the draft → review → authorize publication → verify the result.**
+
+We scheduled the recurring research and writing. Once the draft was ready, an editor decided whether it should proceed to publication.
+
+| Beijing time | Work | Evidence |
 | --- | --- | --- |
-| 09:34:36, scheduled for 09:30 | Research started | Local command records show web requests |
-| 09:46:58 | Briefing completed | Eight highlights in `research.md`, plus sources, chart ideas and suggested headlines |
-| 09:55:55, scheduled for 09:50 | Writing started | A recorded command read the day's research file |
-| 10:01:09 | First draft completed | `article.md`, `article.html`, two photos and six SVG charts |
+| 09:34–09:46 | The 09:30 job started automatically and collected car rental news | Eight highlights, sources and chart suggestions in the research file |
+| 09:55–10:01 | The 09:50 job read the research and wrote the article | Both photos and all six charts in the first draft resolved to local files |
+| 11:31–11:45 | The editor requested layout in a separate chat and the model operated the signed-in WeChat dashboard | A draft preview opened on mobile |
+| 11:46–12:14 | The editor requested two rounds of image changes | The updated preview used the rental location photo the editor selected |
+| 12:20–12:32 | The editor approved publication and scanned a QR code. The model checked again | Under review changed to Published and the permanent link opened |
 
-The research job used local commands including `curl.exe` and `Invoke-WebRequest` to fetch web pages. The writing job listed the day’s files and read `research.md`. Keeping the material on disk let the editor inspect sources or hand the draft to a different chat.
+The tricky part was identifying the right draft. The first image upload stalled, but the platform had already saved a copy with the same headline. We asked the model to continue, distinguish the copies by update time and open the preview with the body and cover. The editor could give feedback in chat and see which version had changed on the phone.
 
-All eight image paths in the HTML resolved to local files. The first job finished 8 minutes and 57 seconds before the next one started. For a repeat run, we would tell the second job to stop and notify the editor if today's file is missing. Two scheduled times alone give no guarantee that the research will be ready.
+[Read the published car rental article on WeChat (Chinese)](https://mp.weixin.qq.com/s/zkvEDyyi6jEJltmb2J_u4Q)
 
-## Getting the draft into WeChat
+## What did the two runs establish?
 
-At 11:31, we opened a separate publishing conversation and asked for a draft to review. The files connected the two chats. An editor decided when to start the second stage.
+**A third-party model working through Codex completed both workflows with people responsible for authorization and acceptance.** The operations team received a verified spreadsheet copy. The editor received a working public link. Each job encountered a failed step and continued after checking what had actually happened.
 
-This is where **Computer Use on Windows** came in. Through Codex tools, the model inspected browser tabs, found the signed-in WeChat Official Accounts dashboard, opened the article editor and filled in the headline, byline and summary. It also had to transfer local assets, check the pasted body, set a cover and find the saved draft again.
+For a first trial, choose a recurring job with an outcome you can inspect. Agree on **where to get the material, what to deliver and when to wait for a person**. Open the result after the first run. Once the steps are reliable, schedule the repeatable parts.
 
-The first attempt stalled during image upload. At 11:36 the chat reported that the tool could not verify the current browser URL. We later found an autosaved copy in the draft list. A check for the headline alone could have mistaken that incomplete copy for the finished draft.
-
-We asked the model to continue. The version saved manually at 11:42 had a body, images and a cover. By 11:45 we had a temporary preview. We used the update time to distinguish the two copies and opened the preview to check the first screen and charts. We left the older copy alone.
-
-## Two rounds of picture edits
-
-The first two stock photos felt too generic for a story about fleet economics. The model replaced them with a graphic cover and an infographic. The layout was cleaner, but the rental business had disappeared from view.
-
-Our second request was more specific. If the article discussed Hertz, why not show a rental location and its fleet? The editor chose a Hertz photo. The model used it for the lead image and the cover, then added street and charging-station photos to the body. The review notes for the 12:14 draft list three photographs and seven graphics. The eight morning images belonged to an earlier version.
-
-This was the practical benefit of CodexMM for our editor. Feedback in the chat led to local asset work, browser edits and a fresh mobile preview. The editor still had to judge the fit and rights of the images and approve publication.
-
-## Checking the result after the click
-
-At 12:20 the editor authorized publication. The model submitted the article through the dashboard. WeChat requested verification. At 12:25 the chat asked for a human QR scan. Once the editor scanned it, the tool checked the title and time in the publication history.
-
-| Check | What the record showed |
-| --- | --- |
-| 12:30:29 | The 12:29 entry was under review with a temporary link |
-| 12:31:08 | The same headline showed Published with a permanent link |
-| 12:31:49–12:32:08 | The tool opened the public page and the chat returned the link |
-
-We counted **271 Computer Use interface calls** from the publishing request to the final response, including inspections, waits, preview checks and retries. This run demonstrated browser interaction on Windows with a signed-in account, editorial approval and human verification.
-
-## Try it with a draft first
-
-[Configure a model with tool support](../README.md#set-up-a-provider) and check that the necessary tools are available. Here are three example requests adapted from our workflow.
-
-> Every morning at 09:30, collect important industry news, include publication dates and sources, save the highlights in today's research.md and notify me in this chat.
-
-> At 09:50 each day, read today's research.md and create a mobile-friendly HTML article with charts. If the file is missing, stop and tell me.
-
-> Use Computer Use to open my signed-in WeChat dashboard. Save today's article as a draft and send me a preview. Wait for approval before publishing.
-
-Check the original chat for both scheduled results. Open the files and charts on disk. After a cover change, look for the new image in the mobile preview. These are the parts of the workflow we wanted to keep when we brought other models into Codex.
+[Install CodexMM](../README.md#install-and-launch) · [Set up a provider](../README.md#set-up-a-provider) · [Weixin Bridge](https://github.com/joinwell52-AI/weixin-bridge)

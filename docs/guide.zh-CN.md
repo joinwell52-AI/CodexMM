@@ -4,9 +4,9 @@
 
 # Codex多模型启动器 v0.3.10
 
-**[CodexMM 实测｜把第三方模型接入 Codex，从定时采集新闻到公众号正式发表](wechat-field-report.zh-CN.md)**
+**[用 CodexMM 搭一个数字员工，能把哪些工作交给它？](wechat-field-report.zh-CN.md)**
 
-看 CodexMM 如何让模型用上 Codex 定时任务和 Windows 上的 Computer Use，以及编辑在哪几步接手。[查看最终推文](https://mp.weixin.qq.com/s/zkvEDyyi6jEJltmb2J_u4Q)
+了解原生聊天面板、Queue、模型交接、MCP、定时任务和 Computer Use，再看运营报表与内容编辑两项工作的实测结果。
 
 **CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer、Antigravity 和 LM Studio 本地模型。桌面快捷方式名为 **CodexMM**。
 
