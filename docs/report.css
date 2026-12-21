@@ -24,6 +24,7 @@ h2{margin:62px 0 20px;padding-top:22px;border-top:2px solid #234dbd;font-size:1.
 h3{font-size:1.18em;margin:36px 0 12px}
 figure{margin:24px 0 36px;padding:14px 14px 9px;background:#f2f6fc;border:1px solid #e1e7ef;border-radius:14px}
 figure img{display:block;max-width:100%;margin:auto;cursor:zoom-in;border-radius:5px}
+#demo video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:5px}
 figcaption{font-size:15px;color:#46597a;padding:10px 4px 1px;line-height:1.55}
 figcaption b{margin-right:12px}
 table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.6}
