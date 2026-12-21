@@ -4,6 +4,10 @@
 
 # CodexMM Launcher v0.3.11
 
+[![Play The New Colleague, a 20-second CodexMM short](docs/video/preview.jpg)](https://joinwell52-ai.github.io/CodexMM/video/)
+
+**[Watch The New Colleague](https://joinwell52-ai.github.io/CodexMM/video/)** · 20 seconds · Mandarin dialogue with English subtitles
+
 **CodexMM brings third-party and local models into Codex so they can use its agent framework.** Choose a model in the native chat panel and use Codex to queue work, schedule tasks and run the tools available to that model.
 
 The launcher opens the official Codex desktop app with a separate local profile. It supports Qwen, custom OpenAI-compatible APIs, DeepSeek, Doubao, Cursor Composer, Antigravity and local models via LM Studio. The Windows shortcut is named **CodexMM**.

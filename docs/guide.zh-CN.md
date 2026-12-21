@@ -4,6 +4,10 @@
 
 # Codex多模型启动器 v0.3.11
 
+[![播放 CodexMM 短片《新同事》](video/preview.jpg)](https://joinwell52-ai.github.io/CodexMM/video/?lang=zh)
+
+**[观看《新同事》](https://joinwell52-ai.github.io/CodexMM/video/?lang=zh)** · 20 秒 · 普通话对白，中文字幕，可选英文字幕
+
 **CodexMM 把第三方模型和本地模型接入 Codex，让它们用上 Codex 智能体框架的能力。** 你在原生聊天面板里选择模型，由 Codex 管理消息队列、调度定时任务，并执行当前模型可用的工具。
 
 **CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载千问、自定义兼容模型、DeepSeek、豆包、Cursor Composer、Antigravity 和 LM Studio 本地模型。桌面快捷方式名为 **CodexMM**。
