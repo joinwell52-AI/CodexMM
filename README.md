@@ -4,9 +4,9 @@
 
 # CodexMM Launcher v0.3.11
 
-[![Play The New Colleague, a 20-second CodexMM short](docs/video/preview.jpg)](https://joinwell52-ai.github.io/CodexMM/video/)
+https://github.com/user-attachments/assets/b3913582-5062-44c7-9b81-d384992917d1
 
-**[Watch The New Colleague](https://joinwell52-ai.github.io/CodexMM/video/)** · 20 seconds · Mandarin dialogue with English subtitles
+**The New Colleague** · 20 seconds · Mandarin dialogue with Chinese and English subtitles · [Download MP4](https://joinwell52-ai.github.io/CodexMM/video/new-colleague-bilingual.mp4?v=cinema)
 
 **CodexMM brings third-party and local models into Codex so they can use its agent framework.** Choose a model in the native chat panel and use Codex to queue work, schedule tasks and run the tools available to that model.
 

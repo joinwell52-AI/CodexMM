@@ -4,9 +4,9 @@
 
 # Codex多模型启动器 v0.3.11
 
-[![播放 CodexMM 短片《新同事》](video/preview.jpg)](https://joinwell52-ai.github.io/CodexMM/video/?lang=zh)
+https://github.com/user-attachments/assets/b3913582-5062-44c7-9b81-d384992917d1
 
-**[观看《新同事》](https://joinwell52-ai.github.io/CodexMM/video/?lang=zh)** · 20 秒 · 普通话对白，中文字幕，可选英文字幕
+**《新同事》** · 20 秒 · 普通话对白，中英双语字幕 · [下载 MP4](https://joinwell52-ai.github.io/CodexMM/video/new-colleague-bilingual.mp4?v=cinema)
 
 **CodexMM 把第三方模型和本地模型接入 Codex，让它们用上 Codex 智能体框架的能力。** 你在原生聊天面板里选择模型，由 Codex 管理消息队列、调度定时任务，并执行当前模型可用的工具。
 
