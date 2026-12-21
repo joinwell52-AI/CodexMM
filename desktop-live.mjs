@@ -105,7 +105,7 @@ function positiveSetting(key, fallback) {
 // Codex requires a numeric truncation_policy. Keep it above practical context sizes.
 const toolTokens = positiveSetting('CODEXMM_TOOL_OUTPUT_TOKENS',2147483647);
 const models = providers.filter(p => p.provider !== 'OpenAI').map((provider,index) => ({
-  slug:provider.alias, display_name:provider.agent || provider.prefix==='LMSTUDIO' ? provider.label : `${provider.label ?? provider.provider} (Picker Lab)`,
+  slug:provider.alias, display_name:provider.agent || ['CUSTOM','QWEN','LMSTUDIO'].includes(provider.prefix) ? provider.label : `${provider.label ?? provider.provider} (Picker Lab)`,
   visibility:'list',
   description:provider.agent ? 'Chat delegated to the provider agent with Codex tools' : 'CodexMM · ' + provider.provider,
   priority:index, supported_in_api:true,

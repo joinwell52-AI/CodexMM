@@ -2,11 +2,11 @@
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.3.10
+# Codex多模型启动器 v0.3.11
 
 **CodexMM 把第三方模型和本地模型接入 Codex，让它们用上 Codex 智能体框架的能力。** 你在原生聊天面板里选择模型，由 Codex 管理消息队列、调度定时任务，并执行当前模型可用的工具。
 
-**CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载 DeepSeek、豆包、Cursor Composer、Antigravity 和 LM Studio 本地模型。桌面快捷方式名为 **CodexMM**。
+**CodexMM Launcher** 是适用于 Windows、macOS 和 Linux 的独立多模型启动器。它打开你已经安装的 Codex 桌面版，在原生模型下拉框里加载千问、自定义兼容模型、DeepSeek、豆包、Cursor Composer、Antigravity 和 LM Studio 本地模型。桌面快捷方式名为 **CodexMM**。
 
 ## 为什么做 CodexMM
 
@@ -17,7 +17,12 @@
 
 **[打开图文实测｜第三方模型接入 Codex 后，能用上哪些能力？](https://joinwell52-ai.github.io/CodexMM/)** 看启动界面、模型选择、运营报表核验，以及从定时采集到审稿发表的完整流程。
 
-## v0.3.10 更新内容 · 2026 年 12 月 17 日
+## v0.3.11 更新内容
+
+- **[千问](#千问)** 已接入原生模型菜单。可用时，千问列表优先显示 Qwen3.6-Plus。
+- **[自定义服务](#自定义服务)** 支持测试后添加新模型。只要接口兼容，接入新服务就不必等启动器发版。
+
+### Windows 配置缓存（v0.3.10）
 
 - **Windows 启动页新增「启用配置缓存」，默认勾选。** 首次请在能连接 OpenAI 配置服务的网络下启动，确认界面显示中文后，从「文件 → 退出」完整退出。下次启动时，桌面端可复用缓存。本机已验证关代理并重启电脑后可以显示中文。缓存失效或客户端更新后可能需要重新联网。
 - **隐私说明。** 这个选项同时开启 CodexMM 独立配置中的 OpenAI 使用统计，可能发送设备和使用信息。取消勾选并重新启动可关闭统计，中文配置缓存也可能随之停用。正式 Codex 的设置不变。
@@ -67,7 +72,7 @@ LMSTUDIO_API_KEY=
 
 图片报错会核对请求中是否真的有图片，并区分历史图片、本轮上传和工具返回的图片。重试时可用占位符替代历史图片，保留本轮附件。上述兼容处理每次请求最多重试两次。
 
-升级后，在启动页确认 **v0.3.10**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
+升级后，在启动页确认 **v0.3.11**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
 
 ### Windows 覆盖升级
 
@@ -89,12 +94,13 @@ LMSTUDIO_API_KEY=
 
 **macOS 和 Linux 首次使用**，从应用程序菜单打开 CodexMM，选「配置」，在文本编辑器中填写下列任意一路，保存后重新打开，选「启动」。启动时会查询模型目录。预览版没有 Windows 的图形化密钥录入和保存前校验。原生下拉框、真实聊天、Queue 和 MCP 仍需在新平台登录后验证。
 
+- 千问填 `QWEN_API_KEY`。其他兼容接口见[自定义服务](#自定义服务)。
 - DeepSeek 填 `DEEPSEEK_API_KEY`。豆包填 `ARK_API_KEY`、`ARK_ACCESS_KEY_ID` 和 `ARK_SECRET_ACCESS_KEY`。
 - Cursor 填 `CURSOR_API_KEY`，首次使用联网安装配套 SDK。Antigravity 使用本机已登录的 `agy`，未检测到时可填 `ANTIGRAVITY_CLI` 的绝对路径。
 - macOS 数据目录是 `~/Library/Application Support/CodexMM`，Linux 是 `~/.local/share/codexmm`。其中的 `.env` 含明文密钥，请勿分享。找不到官方应用时，在其中设置 `CODEXMM_DESKTOP` 为可执行文件绝对路径。日志位于同目录的 `launcher.log`。
 - 卸载时将 Mac 应用移到废纸篓，或运行 `sudo apt remove codexmm` / `sudo dnf remove codexmm`。这会保留个人数据。
 
-[查看 v0.3.10 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.10)
+[查看 v0.3.11 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.11)
 
 ## Windows 卸载与故障排除
 
@@ -105,8 +111,8 @@ LMSTUDIO_API_KEY=
 
 ## Windows 启动与配置
 
-- **新增启动说明页。** 五路服务分别显示配置状态，可直接进入各自的设置。自动检测到 Antigravity CLI 时会显示路径，无需重复输入。
-- **先检查，再保存。** 可连续填写多家服务。点击「保存」会查询每家修改过的服务的模型目录，全部通过才更新配置。失败时保留原配置。检查不会发送聊天消息，也不能确认剩余额度或实际推理权限。
+- **新增启动说明页。** 内置服务和自定义服务分别显示配置状态，可直接进入各自的设置。自动检测到 Antigravity CLI 时会显示路径，无需重复输入。
+- **先检查，再保存。** 可连续填写多家服务。内置服务检查模型目录。自定义服务会发送测试消息和模拟工具请求，可能产生费用。聊天检查失败时保留原配置。
 - **保存和启动分开。** 保存后不会自动打开 Codex，准备好再点「进入 Codex」。如果后台仍在运行旧网关，请完全退出 CodexMM 后再打开，刷新模型列表。
 
 **从旧版升级**时，请先退出 CodexMM，再运行安装包，沿用原安装目录即可保留 `.env` 和聊天记录。
@@ -121,11 +127,34 @@ LMSTUDIO_API_KEY=
 
 安装向导、开始菜单配置入口和启动提示支持简体中文及英语，随 Windows 语言显示。Codex 聊天界面使用 Codex 自己的语言设置。
 
-## 五路模型配置
+<a id="五路模型配置"></a>
 
-[DeepSeek](#deepseek) · [豆包](#豆包) · [Cursor Composer](#cursor-composer) · [Antigravity](#antigravity) · [LM Studio](#lm-studio)
+## 模型服务配置
+
+[千问](#千问) · [自定义服务](#自定义服务) · [DeepSeek](#deepseek) · [豆包](#豆包) · [Cursor Composer](#cursor-composer) · [Antigravity](#antigravity) · [LM Studio](#lm-studio)
 
 **任选一家即可启动。** 可以在下拉框切换服务，连续填写后统一保存。点击聊天输入框旁的模型名即可切换型号。勾选「下次直接启动」后，可从「开始菜单 → CodexMM → 启动说明」恢复说明页。
+
+### 千问
+
+1. 准备阿里云百炼北京地域的 API Key。内置千问使用[百炼 Responses 接口](https://help.aliyun.com/zh/model-studio/compatibility-with-openai-responses-api)，地址为 `https://dashscope.aliyuncs.com/compatible-mode/v1`。
+2. Windows 打开「模型设置 → 千问 · Qwen」，粘贴密钥并保存。macOS 和 Linux 在启动器的「配置」里填写 `QWEN_API_KEY`。
+3. 重新打开 CodexMM，点击聊天框旁的模型名，选择 **Qwen · qwen3.6-plus**。启动器会从平台目录筛选适配的聊天型号。实际调用还需账号有相应权限。
+
+### 自定义服务
+
+Windows 打开「模型设置 → 自定义服务」，填写可信的接口地址、模型 ID 和对应密钥，点击「测试并保存」。改地址会清空密钥输入框。macOS 和 Linux 点「配置」，在 `.env` 中按下面的格式填写，替换示例值后重新启动。
+
+```dotenv
+CUSTOM_BASE_URL=https://example.com/v1
+CUSTOM_MODEL_ID=model-a,model-b
+CUSTOM_API_KEY=
+```
+
+- 模型 ID 按服务商提供的原文填写，多个型号用英文逗号分隔。仅免认证服务可留空密钥。要保留原服务再添加另一家，可在配置文件里另写一组，把三个字段的前缀都改为 `CUSTOM_2_`，后续依次编号。
+- 远程地址使用 HTTPS，本机回环地址也支持 HTTP。填写基础地址时先试 Responses，部分不兼容响应会触发 Chat Completions 重试。可直接填以 `/responses` 或 `/chat/completions` 结尾的完整地址指定接口。后者会在生成完毕后一次显示回复。
+- 测试使用临时文本和模拟函数，不读取历史聊天或调用真实工具，可能产生 API 费用。能读回模拟结果的型号标为「工具」，仅文本通过的标为「纯聊天」。自定义接口目前接收文本。正式使用时，所选服务会收到对话上下文及相关工具结果。
+- Windows 图形界面要求同组型号全部通过聊天测试才保存。直接编辑配置文件时，启动器会在启动时测试，仅加载通过的型号。成功结果缓存在本机，配置不变时复用。完全退出再打开 CodexMM 即可刷新菜单。
 
 ### DeepSeek
 

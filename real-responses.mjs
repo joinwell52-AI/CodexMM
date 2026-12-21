@@ -6,16 +6,18 @@ import {envFile} from './platform.mjs';
 import {createHash} from 'node:crypto';
 import {request as httpRequest} from 'node:http';
 import {Readable} from 'node:stream';
+import {customGroups,customRequest,discoverCustom} from './custom-provider.mjs';
 
 const specifications = [
   {provider:'DeepSeek', prefix:'DEEPSEEK', host:'api.deepseek.com', basePath:'', alias:'lab-real/deepseek'},
   {provider:'豆包', prefix:'ARK', host:'ark.cn-beijing.volces.com', basePath:'/api/v3', alias:'lab-real/doubao'},
+  {provider:'千问',prefix:'QWEN',host:'dashscope.aliyuncs.com',basePath:'/compatible-mode/v1',alias:'lab-real/qwen'},
 ];
 
 async function readProviderSettings() {
   const source = await readFile(envFile, 'utf8');
   const entries = source.replace(/^\uFEFF/, '').split(/\r?\n/).filter(line =>
-    /^\s*(?:export\s+)?(?:(?:DEEPSEEK|ARK|LMSTUDIO)_(?:API_KEY|BASE_URL|MODEL_ID)|(?:ARK_)?(?:ACCESS_KEY_ID|SECRET_ACCESS_KEY))\s*=/.test(line));
+    /^\s*(?:export\s+)?(?:(?:DEEPSEEK|ARK|QWEN|LMSTUDIO|CUSTOM(?:_\d+)?)_(?:API_KEY|BASE_URL|MODEL_ID)|(?:ARK_)?(?:ACCESS_KEY_ID|SECRET_ACCESS_KEY))\s*=/.test(line));
   return parseEnv(entries.join('\n'));
 }
 
@@ -29,7 +31,7 @@ function arkAccessKeys(values) {
 
 export function configuredProviders(values) {
   const {accessKeyId, secretKey} = arkAccessKeys(values);
-  return specifications.filter(spec => spec.prefix === 'DEEPSEEK' ? values.DEEPSEEK_API_KEY?.trim()
+  return specifications.filter(spec => spec.prefix !== 'ARK' ? values[spec.prefix+'_API_KEY']?.trim()
     : values.ARK_API_KEY?.trim() && accessKeyId?.trim() && secretKey?.trim());
 }
 
@@ -37,7 +39,7 @@ export async function loadProviders(desktop = false, candidate) {
   const values = {...parseEnv(await readFile(new URL('./.env.example',import.meta.url),'utf8')), ...(candidate ?? await readProviderSettings())};
   if (desktop && [values.ARK_API_KEY,values.ARK_ACCESS_KEY_ID,values.ARK_SECRET_ACCESS_KEY].some(v=>v?.trim()) &&
       !configuredProviders(values).some(p=>p.prefix==='ARK')) console.warn('ARK configuration incomplete');
-  return (desktop ? configuredProviders(values) : specifications).flatMap(spec => {
+  return (desktop ? configuredProviders(values) : specifications.filter(s=>s.prefix!=='QWEN')).flatMap(spec => {
     try {
     const apiKey = values[`${spec.prefix}_API_KEY`];
     const model = values[`${spec.prefix}_MODEL_ID`];
@@ -50,7 +52,7 @@ export async function loadProviders(desktop = false, candidate) {
       throw Error(`${spec.provider} endpoint differs from its verified official URL`);
     }
     url.pathname = `${basePath}/responses`;
-    if (spec.prefix === 'DEEPSEEK') return {...spec, model, url, apiKey};
+    if (spec.prefix !== 'ARK') return {...spec, model, url, apiKey};
     return {...spec, model, url, apiKey, ...arkAccessKeys(values)};
     } catch (error) {
       if (!desktop) throw error;
@@ -78,6 +80,15 @@ export async function loadDesktopProviders() {
   return [deepseek,{...ark,label:defaultEntry?.label ?? `豆包 (${ark.model})`,image:defaultEntry?.image === true},...listed];
 }
 
+export function qwenCatalog(provider,data) {
+  // The catalog also lists speech, embeddings, dated snapshots and realtime endpoints.
+  const family = /^qwen(?:3\.[5-9]|[4-9](?:\.\d+)?)-(?:flash|plus|max|\d+(?:\.\d+)?[bt](?:-a\d+b)?)$/;
+  const ids = [...new Set(data.map(x=>x?.id).filter(id=>typeof id==='string' && family.test(id)))];
+  if (!ids.length) throw Error('no compatible chat models in the API list');
+  return ids.sort((a,b)=>Number(b===provider.model)-Number(a===provider.model))
+    .map(model=>({...provider,model,label:'Qwen · '+model,alias:'lab-real/'+model,image:true}));
+}
+
 export async function discoverModels(provider) {
   const url = new URL(provider.url);
   url.pathname = url.pathname.replace(/\/responses$/, '/models');
@@ -87,6 +98,7 @@ export async function discoverModels(provider) {
   if (!response.ok) throw Error(`HTTP ${response.status}`);
   const {data} = await response.json();
   if (!Array.isArray(data)) throw Error('invalid model list');
+  if (provider.prefix==='QWEN') return qwenCatalog(provider,data);
 
   const isDeepSeek = provider.prefix === 'DEEPSEEK';
   const idPattern = isDeepSeek ? /^deepseek-[a-z0-9.-]+$/ : /^doubao-[a-z0-9.-]+$/;
@@ -173,6 +185,16 @@ export async function discoverDesktopProviders() {
     }
   }
   const local = await readProviderSettings();
+  for (const group of customGroups(local)) {
+    try {
+      const routes=await discoverCustom(local,group);
+      models.push(...routes);
+      console.log(group+' verified models: '+routes.length+', tools: '+routes.filter(p=>!p.plainChat).length);
+    } catch (error) {
+      const reason=/^(HTTP \d{3}|settings)$/.test(error.message)?error.message:'check URL, key and model ID';
+      console.warn(group+' model catalog unavailable ('+reason+').');
+    }
+  }
   if (local.LMSTUDIO_BASE_URL) {
     try {
       const routes = await discoverLMStudio(local);
@@ -211,6 +233,9 @@ export function chatOptions(provider, body) {
 
 export function upstreamRequest(provider, input, maxOutputTokens, options = {}, signal) {
   if (provider.plainChat) options = {};
+  if (provider.prefix==='CUSTOM') return customRequest(provider,{
+    model:provider.model,input,stream:true,store:false,max_output_tokens:maxOutputTokens,...options,
+  },signal);
   const init = {
     method:'POST', redirect:'error', signal,
     headers:{...(provider.apiKey ? {Authorization:`Bearer ${provider.apiKey}`} : {}), 'Content-Type':'application/json', Accept:'text/event-stream'},
@@ -253,8 +278,8 @@ export async function summarize(response) {
     } catch { result.errorCode = 'non-json-error'; }
     return {result, payload};
   }
-  const events = payload.split(/\r?\n/).filter(line => line.startsWith('data: ')).flatMap(line => {
-    try { return [JSON.parse(line.slice(6))]; } catch { return []; }
+  const events = payload.split(/\r?\n/).filter(line => line.startsWith('data:')).flatMap(line => {
+    try { return [JSON.parse(line.slice(5))]; } catch { return []; }
   });
   const terminal = events.findLast(event => ['response.completed','response.incomplete','response.failed','error'].includes(event.type));
   const value = terminal?.response;

@@ -18,8 +18,8 @@ esac
 cfg=$(run --init)
 dir=$(dirname "$cfg")
 case "$lang" in
-  zh*) msg="在独立的 Codex 窗口使用 DeepSeek、豆包、Cursor、Antigravity 或 LM Studio 本地模型。首次使用请配置 .env，保存后重新打开。"; edit="配置"; start="启动"; stop="取消"; failed="启动失败，请检查官方桌面版和模型配置。日志位于" ;;
-  *) msg="Use DeepSeek, Doubao, Cursor, Antigravity or local LM Studio models in a separate Codex window. Configure .env on first use, save it and reopen CodexMM."; edit="Configure"; start="Start"; stop="Cancel"; failed="Check the official desktop installation and provider settings. Log:" ;;
+  zh*) msg="在独立的 Codex 窗口使用 自定义服务、DeepSeek、千问、豆包、Cursor、Antigravity 或 LM Studio 本地模型。首次使用请配置 .env，保存后重新打开。"; edit="配置"; start="启动"; stop="取消"; failed="启动失败，请检查官方桌面版和模型配置。日志位于" ;;
+  *) msg="Use custom APIs, DeepSeek, Qwen, Doubao, Cursor, Antigravity or local LM Studio models in a separate Codex window. Configure .env on first use, save it and reopen CodexMM."; edit="Configure"; start="Start"; stop="Cancel"; failed="Check the official desktop installation and provider settings. Log:" ;;
 esac
 if [ "$mac" = 1 ]; then
   choice=$(osascript -e "button returned of (display dialog \"$msg\" with title \"CodexMM v@APP_VERSION@\" buttons {\"$stop\",\"$edit\",\"$start\"} default button 3 cancel button 1)") || exit 0

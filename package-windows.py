@@ -28,6 +28,7 @@ PACKAGE_FILES = (
     'desktop-settings.mjs',
     'agent-providers.mjs',
     'real-responses.mjs',
+    'custom-provider.mjs',
     'ark-activations.mjs',
     'ark-picker-models.json',
     '多模型Codex使用说明.md',

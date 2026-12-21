@@ -10,6 +10,9 @@ Codex多模型启动器 · Windows 快速使用
    在开始菜单的“CodexMM”分组里打开“编辑 .env”。
    也可直接用记事本打开安装目录中的 .env。
    DEEPSEEK_API_KEY=DeepSeek 推理 API Key
+   QWEN_API_KEY=阿里云百炼北京地域 API Key
+   自定义服务填写 CUSTOM_BASE_URL、CUSTOM_MODEL_ID 和 CUSTOM_API_KEY。
+   请使用可信接口。测试会发送模拟请求，可能产生费用。
    ARK_API_KEY=火山方舟推理 API Key
    ARK_ACCESS_KEY_ID=火山引擎 Access Key ID
    ARK_SECRET_ACCESS_KEY=火山引擎 Secret Access Key
@@ -26,7 +29,7 @@ Codex多模型启动器 · Windows 快速使用
 3. 启动并选模型
    双击“CodexMM”快捷方式。默认端口占用时会自动换到空闲端口。
    新建的多模型窗口默认使用无需管理员权限的 Windows 沙盒。
-   在原生 Codex 聊天输入框旁选择已加载的 DeepSeek、豆包、Cursor Composer、Antigravity 或 LM Studio 模型。
+   在原生 Codex 聊天输入框旁选择已加载的 千问、自定义服务、DeepSeek、豆包、Cursor Composer、Antigravity 或 LM Studio 模型。
    安装版后台运行本地网关。启动失败时会弹出提示，日志保存在安装目录的 logs\launcher.log。
 
 独立配置

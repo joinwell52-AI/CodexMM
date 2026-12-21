@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseEnv, promisify} from 'node:util';
 import {configuredProviders, loadProviders, discoverModels, discoverLMStudio} from './real-responses.mjs';
+import {customGroups,discoverCustom} from './custom-provider.mjs';
 import {loadAgentProviders} from './agent-providers.mjs';
 import {windows, mac, profile, envFile, state, agentPath, unixDesktop} from './platform.mjs';
 
@@ -113,13 +114,17 @@ async function checkProviders(indices) {
   const candidate = parseEnv(Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/,''));
   const api = await loadProviders(true,candidate);
   await Promise.all(indices.map(async index => {
-    const name = ['DEEPSEEK','ARK','Cursor','Antigravity'][index];
+    const name = ['DEEPSEEK','ARK','Cursor','Antigravity','LMSTUDIO','QWEN'][index];
     let count = 0, reason = 'connection';
     try {
-      if (index === 4) {
+      if (index === 6) {
+        const routes=await discoverCustom(candidate,'CUSTOM',{force:true});
+        console.log('CHECK 6 '+routes.length+' tools'+routes.filter(p=>!p.plainChat).length);
+        return;
+      } else if (index === 4) {
         count = (await discoverLMStudio(candidate)).length;
         reason = 'empty';
-      } else if (index < 2) {
+      } else if (index < 2 || index === 5) {
         const provider = api.find(p => p.prefix === name);
         if (!provider) reason = 'settings';
         else count = (await discoverModels(provider)).length;
@@ -131,7 +136,7 @@ async function checkProviders(indices) {
     } catch (error) {
       const message = String(error.message);
       reason = /^HTTP (\d{3})$/.exec(message)?.[1] ??
-        (/activation lookup|activation list/.test(message) ? 'activation' :
+        (message==='settings'?'settings':/activation lookup|activation list/.test(message) ? 'activation' :
          /no compatible/.test(message) ? 'empty' : 'connection');
     }
     console.log('CHECK ' + index + ' ' + count + ' ' + (count ? 'ok' : reason));
@@ -183,7 +188,7 @@ async function start() {
   else {
     const settings = parseEnv((await readFile(envFile,'utf8')).replace(/^\uFEFF/,''));
     const cli = await agentPath(settings.ANTIGRAVITY_CLI || process.env.ANTIGRAVITY_CLI);
-    if (!configuredProviders(settings).length && !(settings.CURSOR_API_KEY || process.env.CURSOR_API_KEY)?.trim()
+    if (!configuredProviders(settings).length && !customGroups(settings).length && !(settings.CURSOR_API_KEY || process.env.CURSOR_API_KEY)?.trim()
         && !settings.LMSTUDIO_BASE_URL?.trim() && !process.env.CURSOR_KEY_FILE && !settings.CURSOR_KEY_FILE &&
         !await access(cli).then(()=>true,()=>false) &&
         !await access(join(profile,'agent-providers.env')).then(()=>true,()=>false)) {
@@ -223,7 +228,7 @@ try {
   if (args.length === 0 || !windows) await initialize();
   if (!windows && args[0] === '--init') console.log(envFile);
   else if (args.length === 0) await start();
-  else if (args.length === 2 && args[0] === '--check' && /^[0-4](,[0-4]){0,4}$/.test(args[1]))
+  else if (args.length === 2 && args[0] === '--check' && /^[0-6](,[0-6]){0,6}$/.test(args[1]))
     await checkProviders([...new Set(args[1].split(',').map(Number))]);
   else throw Error(localized('Use the CodexMM shortcut or run Start-CodexMM.cmd.', '请从 CodexMM 快捷方式启动，或运行 Start-CodexMM.cmd。'));
 } catch (error) {

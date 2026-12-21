@@ -7,6 +7,9 @@ CodexMM Launcher for Windows
    Click Open Codex on the welcome screen when ready.
    To add providers, use Start > CodexMM > Model settings. Advanced .env fields:
    DEEPSEEK_API_KEY
+   QWEN_API_KEY (Alibaba Cloud Model Studio, Beijing)
+   Custom API: CUSTOM_BASE_URL, CUSTOM_MODEL_ID, CUSTOM_API_KEY
+   Use a trusted API. Testing sends synthetic prompts and may incur charges.
    ARK_API_KEY
    ARK_ACCESS_KEY_ID and ARK_SECRET_ACCESS_KEY
    CURSOR_API_KEY (optional, for Cursor Composer)

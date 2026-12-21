@@ -124,7 +124,7 @@ internal static class Launcher
     static string T(string zh, string en) { return Chinese ? zh : en; }
     static int selectedProvider;
     static readonly Dictionary<int,string> checks=new Dictionary<int,string>();
-    static string[] names {get{return new[]{"DeepSeek",T("豆包 · 火山方舟","Doubao · Ark"),"Cursor Composer","Antigravity · Gemini","LM Studio"};}}
+    static string[] names {get{return new[]{"DeepSeek",T("豆包 · 火山方舟","Doubao · Ark"),"Cursor Composer","Antigravity · Gemini","LM Studio",T("千问 · Qwen","Qwen · Alibaba Cloud"),T("自定义服务","Custom API")};}}
 
     static Dictionary<int,string> CheckModels(string app,List<int> changed,string candidate) {
         var results=new Dictionary<int,string>();
@@ -144,11 +144,11 @@ internal static class Launcher
             p.StandardInput.BaseStream.Write(bytes,0,bytes.Length);
             p.StandardInput.Close();
             if(!p.WaitForExit(165000)){p.Kill();return results;}
-            foreach(Match m in Regex.Matches(output.Result,@"(?m)^CHECK ([0-4]) (\d+) ([a-z0-9]+)\r?$")){
+            foreach(Match m in Regex.Matches(output.Result,@"(?m)^CHECK ([0-6]) (\d+) ([a-z0-9]+)\r?$")){
                 int i=Int32.Parse(m.Groups[1].Value);
                 string count=m.Groups[2].Value, reason=m.Groups[3].Value;
                 if(!results.ContainsKey(i))continue;
-                results[i]=count!="0"?count+T(" 个模型"," models"):
+                results[i]=count!="0"?count+T(" 个模型"," models")+(reason.StartsWith("tools")?T("，工具 "," · tools ")+reason.Substring(5):""):
                     reason=="activation"?T("检查 AK/SK 权限","Check AK/SK"):
                     reason=="empty"?T("无可用模型","No models"):
                     reason=="cli"?T("检查 CLI 登录","Check CLI login"):
@@ -223,9 +223,9 @@ internal static class Launcher
             get("DEEPSEEK_API_KEY")!="",
             get("ARK_API_KEY")!="" && get(arkKeys?"ARK_ACCESS_KEY_ID":"ACCESS_KEY_ID")!="" && get(arkKeys?"ARK_SECRET_ACCESS_KEY":"SECRET_ACCESS_KEY")!="",
             !String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CURSOR_API_KEY")??get("CURSOR_API_KEY")) || File.Exists(Environment.GetEnvironmentVariable("CURSOR_KEY_FILE")??get("CURSOR_KEY_FILE")),
-            File.Exists(cli),get("LMSTUDIO_BASE_URL")!=""
+            File.Exists(cli),get("LMSTUDIO_BASE_URL")!="",get("QWEN_API_KEY")!="",get("CUSTOM_BASE_URL")!="" && get("CUSTOM_MODEL_ID")!=""
         };
-        var tips=new[]{"API Key",T("API Key 和 AK / SK","API key and AK / SK"),"Cursor API Key",T("使用本机 CLI 登录","Sign in via local CLI"),T("本地服务","Local server")};
+        var tips=new[]{"API Key",T("API Key 和 AK / SK","API key and AK / SK"),"Cursor API Key",T("使用本机 CLI 登录","Sign in via local CLI"),T("本地服务","Local server"),"API Key",T("地址和模型 ID","URL + model ID")};
         var ink=Color.FromArgb(24,35,65);
         var muted=Color.FromArgb(74,91,117);
         var blue=Color.FromArgb(40,78,205);
@@ -249,16 +249,16 @@ internal static class Launcher
             form.Controls.Add(new Label {Left=28,Top=90,Width=560,Height=56,ForeColor=muted,
                 Text=T("用独立配置打开官方 Codex。配置一家服务即可启动，进入聊天后点击输入框旁的模型名称切换模型。","Open Codex with a separate profile. Set up one provider, then use the model picker beside the chat box to switch models.")});
             for(int i=0;i<names.Length;i++){
-                var row=new Panel {Left=28,Top=145+i*42,Width=560,Height=40,BackColor=Color.FromArgb(244,247,252)};
+                var row=new Panel {Left=28,Top=145+i*30,Width=560,Height=29,BackColor=Color.FromArgb(244,247,252)};
                 int index=i;
-                row.Controls.Add(new Label {Left=13,Top=12,Height=26,Width=185,Text=names[i]});
-                row.Controls.Add(new Label {Left=200,Top=12,Height=26,Width=141,Text=tips[i],ForeColor=muted});
-                var link=new LinkLabel {Left=485,Top=12,Height=26,Width=74,Text=T("配置","Set up")};
+                row.Controls.Add(new Label {Left=13,Top=5,Height=24,Width=185,Text=names[i]});
+                row.Controls.Add(new Label {Left=200,Top=5,Height=24,Width=141,Text=tips[i],ForeColor=muted});
+                var link=new LinkLabel {Left=485,Top=5,Height=24,Width=74,Text=T("配置","Set up")};
                 link.LinkClicked+=delegate{selectedProvider=index;form.DialogResult=DialogResult.Yes;};
                 row.Controls.Add(link);
                 string status;
                 bool tested=checks.TryGetValue(i,out status);
-                row.Controls.Add(new Label {Left=337,Top=6,Height=34,Width=140,TextAlign=ContentAlignment.MiddleCenter,
+                row.Controls.Add(new Label {Left=337,Top=0,Height=29,Width=140,TextAlign=ContentAlignment.MiddleCenter,
                     ForeColor=tested&&!Char.IsDigit(status[0])?Color.Firebrick:ready[i]?Color.FromArgb(0,116,86):muted,
                     Text=tested?status:ready[i]?(i==3?T("已检测到 CLI","CLI detected"):T("已填写","Configured")):
                         (i==3?T("未检测到 CLI","CLI not found"):T("未配置","Not set"))});
@@ -312,14 +312,17 @@ internal static class Launcher
         string[][] fields = {
             new[]{"DEEPSEEK_API_KEY"},
             new[]{"ARK_API_KEY","ARK_ACCESS_KEY_ID","ARK_SECRET_ACCESS_KEY"},
-            new[]{"CURSOR_API_KEY"}, new[]{"ANTIGRAVITY_CLI"}, new[]{"LMSTUDIO_BASE_URL","LMSTUDIO_API_KEY"}
+            new[]{"CURSOR_API_KEY"}, new[]{"ANTIGRAVITY_CLI"}, new[]{"LMSTUDIO_BASE_URL","LMSTUDIO_API_KEY"}, new[]{"QWEN_API_KEY"},
+            new[]{"CUSTOM_BASE_URL","CUSTOM_MODEL_ID","CUSTOM_API_KEY"}
         };
         string[] hints = {
             T("填写 DeepSeek 开放平台的 API Key。", "Enter your DeepSeek API key."),
             T("API Key 用于调用豆包，另两项用于查询已开通模型。", "Enter an Ark API key and the two access keys for model discovery."),
             T("首次使用将自动安装 Cursor SDK，可能需要几分钟。", "The first launch installs the Cursor SDK and may take a few minutes."),
             T("请先登录 Antigravity CLI。默认安装位置可留空。", "Sign in to Antigravity CLI first. Leave blank for the default path."),
-            T("启动本地服务并加载模型，填写 Reachable at 地址。","Load a model and enter the local Reachable at URL.")
+            T("启动本地服务并加载模型，填写 Reachable at 地址。","Load a model and enter the local Reachable at URL."),
+            T("填写阿里云百炼（北京）的千问 API Key。","Enter your Alibaba Cloud Model Studio API key (Beijing)."),
+            T("仅填可信地址。保存时测试聊天和模拟工具，可能产生费用。","Use a trusted URL. Save tests chat and simulated tools. API fees may apply.")
         };
         using (var form = new Form()) {
             form.Text = "CodexMM " + VersionLabel + T("  ·  模型设置","  ·  Model settings");
@@ -360,12 +363,15 @@ internal static class Launcher
             var labels = new Dictionary<string,Label>();
             foreach (string[] group in fields) for (int i=0;i<group.Length;i++) {
                 string key=group[i];
-                string title=key=="LMSTUDIO_BASE_URL" ? T("本地地址","Local URL") :
+                string title=key=="CUSTOM_BASE_URL" ? T("接口地址（例如 https://example.com/v1）","API URL (e.g. https://example.com/v1)") :
+                    key=="CUSTOM_MODEL_ID" ? T("模型 ID（多个用英文逗号分隔）","Model IDs (comma separated)") :
+                    key=="CUSTOM_API_KEY" ? T("API Key（可选）","API key (optional)") :
+                    key=="LMSTUDIO_BASE_URL" ? T("本地地址","Local URL") :
                     key=="LMSTUDIO_API_KEY" ? T("API Token（可选）","API token (optional)") :
                     i==1 ? "Access Key ID" : i==2 ? "Secret Access Key" :
                     key=="ANTIGRAVITY_CLI" ? T("agy.exe 路径（可选）","Path to agy.exe (optional)") : "API Key";
                 var label=new Label{Left=28,Top=183+59*i,Height=23,Width=464,Text=title};
-                var box=new TextBox{Left=28,Top=207+59*i,Width=464,UseSystemPasswordChar=key!="ANTIGRAVITY_CLI" && key!="LMSTUDIO_BASE_URL"};
+                var box=new TextBox{Left=28,Top=207+59*i,Width=464,UseSystemPasswordChar=key!="ANTIGRAVITY_CLI" && key!="LMSTUDIO_BASE_URL" && key!="CUSTOM_BASE_URL" && key!="CUSTOM_MODEL_ID"};
                 foreach (Match match in Entry(key).Matches(original))
                     box.Text=match.Groups[1].Value.Trim().Trim('"','\'');
                 inputs[key]=box;
@@ -373,6 +379,7 @@ internal static class Launcher
                 labels[key]=label;
                 form.Controls.AddRange(new Control[]{label,box});
             }
+            inputs["CUSTOM_BASE_URL"].TextChanged+=delegate{ inputs["CUSTOM_API_KEY"].Clear(); };
             var cliBox=inputs["ANTIGRAVITY_CLI"];
             string detectedPath=CliPath(cliBox.Text);
             bool detected=File.Exists(detectedPath);
@@ -393,6 +400,7 @@ internal static class Launcher
                 cancel.Top+=delta;
                 edit.Top+=delta;
                 hint.Text=hints[index];
+                save.Text=index==6?T("测试并保存","Test and save"):T("保存","Save");
                 feedback.Text="";
                 foreach(string key in inputs.Keys)
                     inputs[key].Visible=labels[key].Visible=Array.IndexOf(fields[index],key)>=0;
@@ -413,7 +421,7 @@ internal static class Launcher
                             choice.SelectedIndex=index;
                             feedback.Text=T("未找到 agy.exe，请填写完整路径。","Enter the full path to agy.exe."); return;
                         }
-                    } else if ((value.Length==0 && key!="LMSTUDIO_API_KEY") || Regex.IsMatch(value,@"[\s#""'\x60]")) {
+                    } else if ((value.Length==0 && key!="LMSTUDIO_API_KEY" && key!="CUSTOM_API_KEY") || Regex.IsMatch(value,@"[\s#""'\x60]")) {
                         choice.SelectedIndex=index;
                         feedback.Text=T("请填写有效的 ","Enter a valid ") + labels[key].Text;
                         inputs[key].Focus(); return;
@@ -427,7 +435,7 @@ internal static class Launcher
                 form.ControlBox=false;
                 foreach(var box in inputs.Values)box.ReadOnly=true;
                 feedback.ForeColor=Color.SlateGray;
-                feedback.Text=T("正在检查模型目录，尚未保存。首次安装 Cursor SDK 可能需要两分钟。","Checking models before saving. Initial Cursor setup may take two minutes.");
+                feedback.Text=changed.Contains(6)?T("正在测试聊天和模拟工具，请稍候。","Testing chat and simulated tools…"):T("正在检查模型目录，尚未保存。首次安装 Cursor SDK 可能需要两分钟。","Checking models before saving. Initial Cursor setup may take two minutes.");
                 Dictionary<int,string> result;
                 try {
                     result=await System.Threading.Tasks.Task.Run(()=>CheckModels(app,changed,next));

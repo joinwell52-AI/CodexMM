@@ -8,6 +8,71 @@ import {handoffStore} from './handoff.mjs';
 import {relayCodexStream,withHandoff} from './codex-responses.mjs';
 import {agentPrompt} from './agent-providers.mjs';
 import {desktopSettings,withChineseLocale,withConfigCache} from './desktop-settings.mjs';
+import {discoverCustom,customGroups} from './custom-provider.mjs';
+
+const sample={CUSTOM_BASE_URL:'https://models.example/v1',CUSTOM_API_KEY:'demo',CUSTOM_MODEL_ID:'lab/chat'};
+function probeDir(t) {
+  const dir=mkdtempSync(join(tmpdir(),'codexmm-probe-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  return dir;
+}
+
+test('custom chat verifies a tool round trip, caches success and rechecks changed credentials',async t=>{
+  const dir=probeDir(t);
+  const paths=[];
+  const request=async(url,options)=>{
+    paths.push(url.pathname);
+    assert.equal(options.redirect,'error');
+    if (options.headers.Authorization!=='Bearer demo') return new Response('',{status:401});
+    if (url.pathname==='/v1/responses') return new Response('',{status:404});
+    const {messages,tools}=JSON.parse(options.body);
+    const last=messages.at(-1);
+    let message={content:last.content.split(' ').at(-1)};
+    if (tools && last.role==='user') message={tool_calls:[{id:'abc',function:{name:'read_test_code',arguments:'{}'}}]};
+    if (last.role==='tool') {
+      assert.equal(last.tool_call_id,'abc');
+      assert.equal(messages.at(-2).tool_calls[0].function.name,'read_test_code');
+    }
+    return Response.json({choices:[{message}]});
+  };
+  const verify=values=>discoverCustom(values,'CUSTOM',{dir,request});
+  const [model]=await verify(sample);
+  assert.equal(model.plainChat,false);
+  assert.equal(model.url.pathname,'/v1/chat/completions');
+  assert.deepEqual(paths,['/v1/responses',...Array(3).fill('/v1/chat/completions')]);
+  assert.equal((await verify(sample))[0].alias,model.alias);
+  assert.equal(paths.length,4);
+  assert.ok(!readFileSync(join(dir,readdirSync(dir)[0]),'utf8').includes('demo'));
+  await assert.rejects(verify({...sample,CUSTOM_API_KEY:'bad'}),/401/);
+  assert.equal(paths.length,5);
+});
+
+test('custom endpoints reject remote HTTP, URL credentials, invalid replies and failed models',async t=>{
+  const dir=probeDir(t);
+  const request=async()=>new Response('not a response');
+  for(const url of ['http://models.example','https://user:key@example.com','https://example.com/?token=1']) {
+    await assert.rejects(discoverCustom({...sample,CUSTOM_BASE_URL:url},'CUSTOM',{dir,request}),/settings/);
+  }
+  await assert.rejects(discoverCustom({...sample,CUSTOM_BASE_URL:'http://127.0.0.1:8111/v1/responses'},'CUSTOM',{dir,request}),/invalid stream/);
+  assert.deepEqual(readdirSync(dir),[]);
+  assert.deepEqual(customGroups({...sample,CUSTOM_2_BASE_URL:'https://second.example'}),['CUSTOM','CUSTOM_2']);
+});
+
+test('verified text-only Responses models stay usable without tools and unverified models are excluded',async t=>{
+  const dir=probeDir(t);
+  const request=async(url,init)=>{
+    const b=JSON.parse(init.body);
+    if (b.model==='missing') return new Response('',{status:403});
+    if (b.tools) return new Response('',{status:400});
+    const item={role:'assistant',content:[{text:b.input[0].content[0].text.split(' ').at(-1)}]};
+    return new Response('data:'+JSON.stringify({type:'response.output_item.done',item})+'\n\ndata:{"type":"response.completed"}\n\n');
+  };
+  const values={...sample,CUSTOM_MODEL_ID:'a,b,missing,a'};
+  const list=await discoverCustom(values,'CUSTOM',{dir,request});
+  assert.deepEqual(list.map(m=>m.model),['a','b']);
+  assert.ok(list.every(m=>m.plainChat));
+  await assert.rejects(discoverCustom(values,'CUSTOM',{dir,request,force:true}),/403/);
+});
 test('configuration cache preserves unrelated preferences and supports opt-out',()=>{
   for (const nl of ['\n','\r\n']) {
     const original=['[feedback]','enabled = false','[analytics] # setting','enabled = false # usage','[other]','enabled = false'].join(nl);
@@ -121,7 +186,18 @@ test('production desktop uses the saved language and normal networking', () => {
   assert.equal(custom.env.NO_PROXY,'internal.test,localhost,127.0.0.1,::1');
   assert.equal(desktopSettings(false,'').env.HTTPS_PROXY,'http://127.0.0.1:1');
 });
-import {chatOptions, reasoningCatalog, upstreamRequest, configuredProviders} from './real-responses.mjs';
+import {chatOptions, reasoningCatalog, upstreamRequest, configuredProviders, qwenCatalog, loadProviders} from './real-responses.mjs';
+
+test('Qwen has a dedicated key and only lists general chat routes', async () => {
+  const [q] = await loadProviders(true,{QWEN_API_KEY:'test'});
+  assert.equal(q.url.href,'https://dashscope.aliyuncs.com/compatible-mode/v1/responses');
+  assert.equal(q.apiKey,'test');
+  assert.equal(q.secretKey,undefined);
+  const models = qwenCatalog(q,['qwen4-max','qwen3.6-plus','qwen4-max','qwen3.7-text-embedding','qwen3.8-omni-flash-realtime','qwen3.5-ocr'].map(id=>({id})));
+  assert.deepEqual(models.map(m=>m.alias),['lab-real/qwen3.6-plus','lab-real/qwen4-max']);
+  assert.deepEqual(chatOptions(q,{}),{});
+  assert.throws(()=>qwenCatalog(q,[]),/no compatible/);
+});
 
 test('independent provider configuration and incomplete Ark credentials', () => {
   const names = settings => configuredProviders(settings).map(p => p.prefix);

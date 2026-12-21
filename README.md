@@ -2,11 +2,11 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.3.10
+# CodexMM Launcher v0.3.11
 
 **CodexMM brings third-party and local models into Codex so they can use its agent framework.** Choose a model in the native chat panel and use Codex to queue work, schedule tasks and run the tools available to that model.
 
-The launcher opens the official Codex desktop app with a separate local profile. It supports DeepSeek, Doubao, Cursor Composer, Antigravity and local models via LM Studio. The Windows shortcut is named **CodexMM**.
+The launcher opens the official Codex desktop app with a separate local profile. It supports Qwen, custom OpenAI-compatible APIs, DeepSeek, Doubao, Cursor Composer, Antigravity and local models via LM Studio. The Windows shortcut is named **CodexMM**.
 
 <p align="center"><a href="https://joinwell52-ai.github.io/CodexMM/"><img src="docs/assets/report-native-model-menu.png" width="600" alt="Choose DeepSeek in the Codex model picker"></a></p>
 
@@ -19,7 +19,12 @@ The launcher opens the official Codex desktop app with a separate local profile.
 
 **[Read the illustrated CodexMM field report](https://joinwell52-ai.github.io/CodexMM/en.html)** · See the launcher, the native model picker and two real workflows on Windows. [中文图文实测](https://joinwell52-ai.github.io/CodexMM/)
 
-## What's new in v0.3.10 · December 17, 2026
+## What's new in v0.3.11
+
+- **[Qwen](#qwen)** joins the native picker. Qwen3.6-Plus appears first in the Qwen list when available.
+- **[Custom API](#custom-api)** tests models before adding them. Add compatible providers without waiting for a launcher update.
+
+### Windows configuration cache (v0.3.10)
 
 - **Windows now offers Enable configuration cache, checked by default.** On first use, connect to the OpenAI configuration service. Once the interface appears in Chinese, choose File → Exit. The desktop can reuse the cached settings on later starts. We verified Chinese after a Windows reboot with the proxy off on one PC. Expired settings or a desktop update may require reconnecting.
 - **Privacy.** This option also enables OpenAI usage analytics in the separate CodexMM profile and may send device and usage information. Uncheck it and restart to turn analytics off. This may also disable configuration caching. Your regular Codex settings stay unchanged.
@@ -69,7 +74,7 @@ This release fixes a missed Doubao retry when removing historical images leaves 
 
 Image diagnostics now check the actual request and distinguish earlier images, current uploads and tool results. A retry can replace earlier images with placeholders while keeping current attachments. CodexMM makes at most two retries for these compatibility errors.
 
-Check **v0.3.10** on the startup screen, reopen the affected chat and send a short follow-up. Windows also shows the version in Model settings and the launcher log.
+Check **v0.3.11** on the startup screen, reopen the affected chat and send a short follow-up. Windows also shows the version in Model settings and the launcher log.
 
 ### Upgrading on Windows
 
@@ -91,12 +96,13 @@ Install the official desktop app first. CodexMM includes neither the official ap
 
 **macOS and Linux** — Open CodexMM from Applications, choose Configure, edit one provider in the text editor, save, reopen and choose Start. Discovery runs at startup. The graphical key form and pre-save validation below are Windows features. Live chats, the native picker, Queue and MCP still need signed-in verification on the preview platforms.
 
+- For Qwen set `QWEN_API_KEY`. For other providers see [Custom API](#custom-api).
 - Set `DEEPSEEK_API_KEY` for DeepSeek, or `ARK_API_KEY`, `ARK_ACCESS_KEY_ID` and `ARK_SECRET_ACCESS_KEY` for Doubao.
 - Set `CURSOR_API_KEY` for Cursor. First use downloads its SDK. Sign in to the local Antigravity CLI and optionally specify the absolute path to `agy` in `ANTIGRAVITY_CLI`.
 - Find `.env`, `.picker-profile` and `launcher.log` in `~/Library/Application Support/CodexMM` on macOS or `~/.local/share/codexmm` on Linux. Keep the plaintext keys private. If detection fails, set `CODEXMM_DESKTOP` to the absolute path of the official executable.
 - To uninstall, move the Mac app to Trash or run `sudo apt remove codexmm` or `sudo dnf remove codexmm`. Personal data stays in the directory above.
 
-[Read the v0.3.10 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.10)
+[Read the v0.3.11 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.11)
 
 ## Windows uninstall and troubleshooting
 
@@ -107,8 +113,8 @@ Install the official desktop app first. CodexMM includes neither the official ap
 
 ## Windows startup and settings
 
-- **Welcome screen.** Review all five providers and open their settings directly. The detected Antigravity CLI path is shown automatically.
-- **Save checks your changes first.** CodexMM queries each edited provider’s model catalog. If any check fails, the previous configuration stays intact. A successful check confirms catalog access only. It does not send a chat message or verify inference quota.
+- **Welcome screen.** Review the built-in providers and Custom API and open their settings directly. The detected Antigravity CLI path is shown automatically.
+- **Save checks your changes first.** Built-in providers check model discovery. Custom API sends synthetic chat and tool requests that may incur charges. A failed chat check leaves the previous settings intact.
 - **Launch separately.** Saving does not start Codex. Click **Open Codex** when ready. If an older gateway is running, exit CodexMM completely and reopen it to refresh the picker.
 
 **Upgrading?** Close CodexMM and run the installer in the same directory to keep your `.env` and chat history.
@@ -125,9 +131,30 @@ The installer, setup shortcuts, and launch messages support English and Simplifi
 
 ## Set up a provider
 
-[DeepSeek](#deepseek) · [Doubao](#doubao) · [Cursor Composer](#cursor-composer) · [Antigravity](#antigravity) · [LM Studio](#lm-studio)
+[Qwen](#qwen) · [Custom API](#custom-api) · [DeepSeek](#deepseek) · [Doubao](#doubao) · [Cursor Composer](#cursor-composer) · [Antigravity](#antigravity) · [LM Studio](#lm-studio)
 
 **One provider is enough.** Switch providers in the settings menu to edit several before saving. Select a model beside the chat box. If you chose **Skip this screen next time**, reopen the welcome screen via **Start → CodexMM → Welcome**.
+
+### Qwen
+
+1. Get an Alibaba Cloud Model Studio API key for Beijing. CodexMM uses the [Responses API](https://help.aliyun.com/zh/model-studio/compatibility-with-openai-responses-api) at `https://dashscope.aliyuncs.com/compatible-mode/v1`.
+2. On Windows choose **Model settings → Qwen · Alibaba Cloud**, paste the key and save. On macOS and Linux set `QWEN_API_KEY` in the launcher's `.env`.
+3. Reopen CodexMM and select **Qwen · qwen3.6-plus** beside the chat box. Discovery filters the catalog for supported chat families. Check your account permissions if inference fails.
+
+### Custom API
+
+On Windows select **Model settings → Custom API**, enter a trusted API URL, model ID and the provider's key, then choose **Test and save**. Changing the address clears the key field. On macOS and Linux use **Configure** and edit the following fields. Replace the example values and restart CodexMM.
+
+```dotenv
+CUSTOM_BASE_URL=https://example.com/v1
+CUSTOM_MODEL_ID=model-a,model-b
+CUSTOM_API_KEY=
+```
+
+- Enter exact model IDs separated by commas. Leave the key blank only for a service that accepts anonymous requests. For another endpoint add a second set of fields using `CUSTOM_2_` in place of `CUSTOM_`.
+- Use HTTPS, or HTTP on loopback. A base URL tries Responses first and may fall back to Chat Completions. A full URL ending in `/responses` or `/chat/completions` selects one protocol. Chat Completions returns the reply all at once.
+- Testing sends synthetic text and a simulated function call. It may incur API charges. The probe uses no chat history or real tools. **Tools** means a simulated round trip worked. **Chat only** means only text passed. Custom routes currently accept text. Real conversations send context and relevant tool results to the selected endpoint.
+- Windows saves the edited group only if all its models pass chat. Models entered in the file are tested at startup. Successful checks are cached locally for unchanged settings. Fully exit and reopen CodexMM to refresh the picker.
 
 ### DeepSeek
 
