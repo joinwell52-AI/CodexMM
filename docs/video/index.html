@@ -10,11 +10,9 @@ a{color:#abd4ff}p{color:#ccd9ef;line-height:1.7}h1{font-size:clamp(24px,4vw,36px
 </style>
 <a href="https://github.com/joinwell52-AI/CodexMM">CodexMM ↗</a>
 <h1>The New Colleague</h1>
-<video controls playsinline preload="metadata" poster="preview.jpg" src="new-colleague.mp4">
-<track label="English" kind="subtitles" srclang="en" src="en.vtt" default>
-</video>
+<video controls playsinline preload="metadata" poster="preview.jpg"></video>
 <p>20 seconds · Mandarin dialogue · AI-generated office scene · Illustrative schedule</p>
-<a href="new-colleague.mp4" download>Download MP4</a> · <a href="en.vtt" download>English subtitles</a>
+<a id="download" href="new-colleague-bilingual.mp4" download>Download bilingual MP4</a> · <a id="switch" href="?lang=zh">仅中文字幕</a>
 <script>
 const zh = new URLSearchParams(location.search).get('lang') === 'zh';
 if (zh) {
@@ -22,9 +20,11 @@ if (zh) {
   document.title = '新同事 · CodexMM';
   document.querySelector('h1').textContent = '新同事';
   document.querySelector('p').textContent = '20 秒 · 普通话对白 · AI 生成人物场景 · 日程为演示示例';
-  document.querySelector('[download]').textContent = '下载视频';
-  document.querySelector('a[href="en.vtt"]').textContent = '下载英文字幕';
+  document.querySelector('#download').textContent = '下载中文版';
+  document.querySelector('#download').href = 'new-colleague.mp4';
+  document.querySelector('#switch').textContent = '中英双语字幕';
+  document.querySelector('#switch').href = '?lang=en';
 }
-document.querySelector('video').textTracks[0].mode = zh ? 'disabled' : 'showing';
+document.querySelector('video').src = document.querySelector('#download').href;
 </script>
 </html>
