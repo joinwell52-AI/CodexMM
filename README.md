@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/assets/codexmm-desktop-icon.png" alt="CodexMM desktop shortcut icon" width="96"></p>
 
-# CodexMM Launcher v0.3.11
+# CodexMM Launcher v0.3.12
 
 https://github.com/user-attachments/assets/b3913582-5062-44c7-9b81-d384992917d1
 
@@ -23,7 +23,11 @@ The launcher opens the official Codex desktop app with a separate local profile.
 
 **[Read the illustrated CodexMM field report](https://joinwell52-ai.github.io/CodexMM/en.html)** · See the launcher, the native model picker and two real workflows on Windows. [中文图文实测](https://joinwell52-ai.github.io/CodexMM/)
 
-## What's new in v0.3.11
+## What's new in v0.3.12
+
+**Long chats with DeepSeek and Doubao.** For inputs over 16 MiB, CodexMM tries to reduce older history before the first upload. A large request rejected with a non-JSON HTTP 550 can now retry with less history. The current turn and local chat stay intact, though the model may miss older details. [Issue #1](https://github.com/joinwell52-AI/CodexMM/issues/1)
+
+### Qwen and custom models (v0.3.11)
 
 - **[Qwen](#qwen)** joins the native picker. Qwen3.6-Plus appears first in the Qwen list when available.
 - **[Custom API](#custom-api)** tests models before adding them. Add compatible providers without waiting for a launcher update.
@@ -70,7 +74,7 @@ Notes are plaintext under `.picker-profile/handoffs-v1`. Excerpts may contain se
 
 ### Long chats and provider errors
 
-This release fixes a missed Doubao retry when removing historical images leaves a large text replay that is rejected again. CodexMM now rebuilds the request from the original records and can carry the handoff notes into the smaller request. Recognized Antigravity quota notices no longer replace task progress.
+If Doubao still rejects a long chat after earlier images are removed, CodexMM can rebuild a smaller request from the original records and include the handoff notes. Recognized Antigravity quota notices do not replace task progress.
 
 **Recovery after repeated input errors.** If a service rejects the original request and the first compatibility retry, CodexMM can rebuild a smaller request from the original messages. This also covers generic input errors when the first retry retained earlier images or converted tool results to text. The launcher log now includes the size of the rejected input in bytes (`inputBytes`).
 
@@ -78,7 +82,7 @@ This release fixes a missed Doubao retry when removing historical images leaves 
 
 Image diagnostics now check the actual request and distinguish earlier images, current uploads and tool results. A retry can replace earlier images with placeholders while keeping current attachments. CodexMM makes at most two retries for these compatibility errors.
 
-Check **v0.3.11** on the startup screen, reopen the affected chat and send a short follow-up. Windows also shows the version in Model settings and the launcher log.
+Check **v0.3.12** on the startup screen, reopen the affected chat and send a short follow-up. Windows also shows the version in Model settings and the launcher log.
 
 ### Upgrading on Windows
 
@@ -106,7 +110,7 @@ Install the official desktop app first. CodexMM includes neither the official ap
 - Find `.env`, `.picker-profile` and `launcher.log` in `~/Library/Application Support/CodexMM` on macOS or `~/.local/share/codexmm` on Linux. Keep the plaintext keys private. If detection fails, set `CODEXMM_DESKTOP` to the absolute path of the official executable.
 - To uninstall, move the Mac app to Trash or run `sudo apt remove codexmm` or `sudo dnf remove codexmm`. Personal data stays in the directory above.
 
-[Read the v0.3.11 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.11)
+[Read the v0.3.12 release notes](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.12)
 
 ## Windows uninstall and troubleshooting
 

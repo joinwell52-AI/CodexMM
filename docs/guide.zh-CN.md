@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/codexmm-desktop-icon.png" alt="CodexMM 桌面快捷方式图标" width="96"></p>
 
-# Codex多模型启动器 v0.3.11
+# Codex多模型启动器 v0.3.12
 
 https://github.com/user-attachments/assets/b3913582-5062-44c7-9b81-d384992917d1
 
@@ -21,7 +21,11 @@ https://github.com/user-attachments/assets/b3913582-5062-44c7-9b81-d384992917d1
 
 **[打开图文实测｜第三方模型接入 Codex 后，能用上哪些能力？](https://joinwell52-ai.github.io/CodexMM/)** 看启动界面、模型选择、运营报表核验，以及从定时采集到审稿发表的完整流程。
 
-## v0.3.11 更新内容
+## v0.3.12 更新内容
+
+**修复长对话发送失败。** 输入超过 16 MiB 时，CodexMM 会在首次上传前尝试精简旧记录。DeepSeek 对大请求返回非 JSON 的 HTTP 550 时，也会尝试缩小历史后重试。本轮内容和本地聊天记录保留，模型可能看不到部分早期细节。[问题 #1](https://github.com/joinwell52-AI/CodexMM/issues/1)
+
+### 千问与自定义模型（v0.3.11）
 
 - **[千问](#千问)** 已接入原生模型菜单。可用时，千问列表优先显示 Qwen3.6-Plus。
 - **[自定义服务](#自定义服务)** 支持测试后添加新模型。只要接口兼容，接入新服务就不必等启动器发版。
@@ -76,7 +80,7 @@ LMSTUDIO_API_KEY=
 
 图片报错会核对请求中是否真的有图片，并区分历史图片、本轮上传和工具返回的图片。重试时可用占位符替代历史图片，保留本轮附件。上述兼容处理每次请求最多重试两次。
 
-升级后，在启动页确认 **v0.3.11**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
+升级后，在启动页确认 **v0.3.12**，打开之前报错的聊天，发一句简短的追问。Windows 还可以在「模型设置」标题栏和启动日志中查看版本号。
 
 ### Windows 覆盖升级
 
@@ -104,7 +108,7 @@ LMSTUDIO_API_KEY=
 - macOS 数据目录是 `~/Library/Application Support/CodexMM`，Linux 是 `~/.local/share/codexmm`。其中的 `.env` 含明文密钥，请勿分享。找不到官方应用时，在其中设置 `CODEXMM_DESKTOP` 为可执行文件绝对路径。日志位于同目录的 `launcher.log`。
 - 卸载时将 Mac 应用移到废纸篓，或运行 `sudo apt remove codexmm` / `sudo dnf remove codexmm`。这会保留个人数据。
 
-[查看 v0.3.11 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.11)
+[查看 v0.3.12 发布说明](https://github.com/joinwell52-AI/CodexMM/releases/tag/v0.3.12)
 
 ## Windows 卸载与故障排除
 

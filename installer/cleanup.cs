@@ -9,7 +9,7 @@ using System.Threading;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.3.11.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.3.12.0")]
 internal static class Cleanup {
     const string Pending=".codexmm-cleanup-pending";
     static string T(string zh,string en) {return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?zh:en;}
