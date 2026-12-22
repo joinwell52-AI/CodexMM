@@ -186,7 +186,19 @@ function portableHistory(input,reason) {
     return [...converted,...input.slice(boundary)];
 }
 
-// Reduce only the outgoing copy after overflow or repeated input rejection. Never
+// Size one record at a time so a large conversation needs no second full JSON string.
+function inputBytes(items,limit=Infinity) {
+  let bytes=2;
+  for (const [i,item] of items.entries()) {
+    bytes+=Buffer.byteLength(JSON.stringify(item))+(i ? 1 : 0);
+    if (bytes>limit) break;
+  }
+  return bytes;
+}
+const PRECOMPACT_BYTES=16*1024*1024;
+const LARGE_REQUEST_BYTES=2*1024*1024;
+
+// Reduce only the outgoing copy. Never
 // separate current calls from their results, or discard developer instructions.
 function shorterHistory(input,compactText) {
   const isPrompt = item => item.role === 'user' &&
@@ -215,7 +227,8 @@ function shorterHistory(input,compactText) {
     retained = history.filter((item,i) => i >= start || keep(item));
   }
   const next = [...retained,notice];
-  if (Buffer.byteLength(JSON.stringify(next)) >= Buffer.byteLength(JSON.stringify(earlier))) return;
+  const size=inputBytes(next);
+  if (inputBytes(earlier,size)<=size) return;
   return [...next,...input.slice(boundary)];
 }
 
@@ -229,11 +242,37 @@ export function withHandoff(input,handoff,compacted=false) {
 export async function requestChat(provider,body,prepared,signal) {
   const {input,tools,instructions} = prepared;
   const options = {...chatOptions(provider,body),instructions,...(tools.length ? {tools,tool_choice:'auto'} : {})};
-  const send = items => upstreamRequest(provider,items,body.max_output_tokens,options,signal);
+  const send = async items => {
+    signal?.throwIfAborted();
+    try {
+      return await upstreamRequest(provider,items,body.max_output_tokens,options,signal);
+    } catch (error) {
+      if (signal?.aborted || error?.name==='AbortError' ||
+          !(error instanceof TypeError || /^(ECONN|EPIPE|ETIMEDOUT|UND_ERR_)/.test(error?.code))) throw error;
+      return Response.json({error:{code:'upstream_transport_error'}},{status:502});
+    }
+  };
   let sent = withHandoff(input,prepared.handoff);
+  let compactStage = 0;
+  function compact(size) {
+    while (compactStage<2) {
+      const reduced=shorterHistory(input,compactStage++===1);
+      if (!reduced) continue;
+      const next=withHandoff(reduced,prepared.handoff,true);
+      if (inputBytes(next,size)<size) return next;
+    }
+  }
+  let preflight;
+  if (inputBytes(sent,PRECOMPACT_BYTES)>PRECOMPACT_BYTES) {
+    const before=inputBytes(sent);
+    const next=compact(before);
+    if (next) {
+      sent=next;
+      preflight={before,after:inputBytes(next),mode:compactStage===1?'omit_old_tools':'recent_turns'};
+    }
+  }
   let upstream = await send(sent);
   const failures = [];
-  let compactStage = 0;
   while (!upstream.ok) {
     const {result,payload} = await summarize(upstream);
     let error;
@@ -243,9 +282,12 @@ export async function requestChat(provider,body,prepared,signal) {
     const param = error?.param;
     const field = typeof param === 'string' && /^(input|messages|tools|reasoning|thinking|model|max_output_tokens)(?:\[\d+\]|\.(?:\d+|content|type|role|name|call_id|arguments|output|image_url|text|effort))*$/.test(param)
       ? param : undefined;
-    failures.push({...result,reason,field,inputItems:sent.length,inputBytes:Buffer.byteLength(JSON.stringify(sent)),...counts,
+    const size=inputBytes(sent);
+    const largeFailure=upstream.status>=500 && (size>LARGE_REQUEST_BYTES || counts.historyImages>0 || preflight) &&
+      (!error || result.errorCode==='upstream_transport_error' || reason==='context');
+    failures.push({...result,reason,field,inputItems:sent.length,inputBytes:size,...counts,
       toolOutputs:sent.filter(item => item.type === 'function_call_output').length});
-    if (signal?.aborted || ![400,413,422].includes(upstream.status) || failures.length >= 3) break;
+    if (signal?.aborted || failures.length >= 3 || (!largeFailure && ![400,413,422].includes(upstream.status))) break;
     let retry;
     // A portable replay still contains tool output as text and may retain all
     // historical images. Rebuild from the original structured records instead.
@@ -253,25 +295,23 @@ export async function requestChat(provider,body,prepared,signal) {
       ['invalid_input','history'].includes(reason) &&
       (!param || (field && /^(input|messages)\b/.test(field))) &&
       (counts.historyImages || failures[0].toolOutputs > failures.at(-1).toolOutputs);
-    if (reason === 'context' || repeatedInput) {
-      while (!retry && compactStage < 2) {
-        retry = shorterHistory(input,compactStage++ === 1);
-        if (retry && repeatedInput && Buffer.byteLength(JSON.stringify(retry)) >= failures.at(-1).inputBytes) retry = undefined;
-      }
+    const reduceHistory=reason === 'context' || repeatedInput || largeFailure;
+    if (reduceHistory) {
+      retry=compact(size);
     } else if (reason === 'image' && counts.historyImages && (!field || /^(input|messages)\b/.test(field))) {
       // A generic first rejection can mask an image error on the second attempt.
       retry = portableHistory(sent.filter(item=>item!==prepared.handoff?.memo),reason);
-    } else if (failures.length === 1 && ['history','invalid_input'].includes(reason) &&
+    } else if (!compactStage && failures.length === 1 && ['history','invalid_input'].includes(reason) &&
                (!field || /^(input|messages)\b/.test(field))) {
       retry = portableHistory(input,reason);
     }
     if (!retry) break;
-    failures.at(-1).retryMode = reason === 'context' || repeatedInput ? (compactStage === 1 ? 'omit_old_tools' : 'recent_turns')
+    failures.at(-1).retryMode = reduceHistory ? (compactStage === 1 ? 'omit_old_tools' : 'recent_turns')
       : reason === 'image' ? 'omit_history_images' : 'portable';
-    sent = withHandoff(retry,prepared.handoff,compactStage>0);
+    sent = reduceHistory ? retry : withHandoff(retry,prepared.handoff,compactStage>0);
     upstream = await send(sent);
   }
-  return {upstream,failures};
+  return {upstream,failures,preflight};
 }
 
 function asCustomPatch(item) {

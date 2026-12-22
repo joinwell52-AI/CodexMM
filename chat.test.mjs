@@ -493,6 +493,66 @@ test('Ark repeated generic rejection rebuilds 1460 / 820 items from structured h
   assert.equal(input.length,1460);
 });
 
+test('DeepSeek non-JSON 550, transport failure and Doubao 413 retry only smaller history', async t => {
+  const body={tools:[tool],input:[turn('user','earlier'),...lookup('x'.repeat(2100000)),
+    turn('user','continue'),...lookup('current')]};
+  for (const status of [550,0,413]) {
+    const provider={prefix:status===413?'ARK':'DEEPSEEK'};
+    const requests=[];
+    const mock=t.mock.method(globalThis,'fetch',(_,opts)=>{
+      requests.push(JSON.parse(opts.body));
+      if (requests.length>1) return new Response('ok');
+      if (!status) throw new TypeError('fetch failed: private input');
+      return new Response('not JSON',{status});
+    });
+    const {upstream,failures}=await requestChat(provider,body,prepareCodexRequest(body,provider));
+    mock.mock.restore();
+    assert.ok(upstream.ok);
+    assert.equal(requests.length,2);
+    assert.equal(failures[0].httpStatus,status||502);
+    assert.equal(failures[0].retryMode,'omit_old_tools');
+    assert.doesNotMatch(JSON.stringify(failures),/private input/);
+    assert.deepEqual(requests[1].input.slice(-3),requests[0].input.slice(-3));
+  }
+});
+
+test('550 on historical images can shrink, but small replies, cancellation and provider errors do not retry',async t=>{
+  const p={prefix:'DEEPSEEK',image:true};
+  const old=turn('user','old');
+  old.content.push({type:'input_image',image_url:'data:image/png;base64,YQ=='});
+  const body={tools:[tool],input:[old,...lookup('x'.repeat(1024)),turn('user','now')]};
+  const prepared=prepareCodexRequest(body,p);
+  const mock=t.mock.method(globalThis,'fetch',()=>new Response('not JSON',{status:550}));
+  const {failures}=await requestChat(p,body,prepared);
+  assert.deepEqual(failures.map(f=>f.historyImages),[1,0]);
+  assert.equal(failures[1].retryMode,undefined);
+  mock.mock.restore();
+  const denied=t.mock.method(globalThis,'fetch',()=>Response.json({error:{code:'quota'}},{status:550}));
+  await requestChat(p,body,prepared);
+  assert.equal(denied.mock.callCount(),1);
+  await assert.rejects(requestChat(p,body,prepared,AbortSignal.abort()),{name:'AbortError'});
+  assert.equal(denied.mock.callCount(),1);
+});
+
+test('oversize history is reduced before upload and never restored after rejection',async t=>{
+  const body={tools:[tool],input:[turn('system','rules'),turn('user','old'),
+    ...lookup('x'.repeat(17*1024*1024)),turn('assistant','saved'),turn('user','continue'),...lookup('now')]};
+  const p={prefix:'DEEPSEEK'};
+  const prepared=prepareCodexRequest(body,p);
+  prepared.handoff={memo:turn('developer','memo')};
+  const mock=t.mock.method(globalThis,'fetch',(_,opts)=>{
+    assert.ok(opts.body.length<5000);
+    assert.match(opts.body,/memo/);
+    assert.match(opts.body,/rules/);
+    assert.match(opts.body,/now/);
+    return Response.json({error:{code:'invalid_request_error'}},{status:400});
+  });
+  const {preflight}=await requestChat(p,body,prepared);
+  assert.ok(preflight.before>16*1024*1024 && preflight.after<5000);
+  assert.equal(mock.mock.callCount(),1);
+  assert.equal(body.input[3].output.length,17*1024*1024);
+});
+
 test('context overflow after switching preserves questions, answers, current calls and original history', async t => {
   const image = {type:'input_image',image_url:'data:image/png;base64,YQ=='};
   const old = turn('user','remember OPAL-58'), current = turn('user','recall');

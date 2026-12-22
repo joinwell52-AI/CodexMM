@@ -243,7 +243,8 @@ const server = createServer(async (req,res) => {
       const disconnected = new AbortController();
       res.once('close', () => disconnected.abort());
       const signal = disconnected.signal;
-      const {upstream,failures} = await requestChat(provider,body,prepared,signal);
+      const {upstream,failures,preflight} = await requestChat(provider,body,prepared,signal);
+      if (preflight) console.log(JSON.stringify({mode:'history-preflight',provider:provider.provider,...preflight}));
       for (const [index,result] of failures.entries()) {
         console.log(JSON.stringify({mode:'codex',provider:provider.provider,requestedModel:provider.model,
           attempt:index+1,historyRetry:!!result.retryMode,...result}));
@@ -332,8 +333,17 @@ const server = createServer(async (req,res) => {
       res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error:{message:error.message}}));
       return;
     }
-    if (!res.headersSent) res.writeHead(502);
-    res.end('Live test gateway failed');
+    if (res.destroyed || res.writableEnded) return;
+    // Never log arbitrary exception text: request URLs, API keys or user content may be embedded.
+    const errorType=['TypeError','RangeError','SyntaxError','AbortError','TimeoutError'].includes(error?.name)
+      ? error.name : 'Error';
+    const code=error?.cause?.code ?? error?.code;
+    const errorCode=['ECONNRESET','ETIMEDOUT','ENOTFOUND','ECONNREFUSED','EPIPE','UND_ERR_SOCKET'].includes(code)
+      ? code : 'gateway_error';
+    console.error(JSON.stringify({mode:'gateway-error',errorType,errorCode}));
+    if (res.headersSent) return res.destroy();
+    res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});
+    res.end(JSON.stringify({error:{code:errorCode,message:'CodexMM gateway failed ('+errorType+'). Check launcher.log.'}}));
   }
 });
 const file = join(codexHome,'models.json');
